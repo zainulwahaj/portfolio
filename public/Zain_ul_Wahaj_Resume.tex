@@ -1,0 +1,123 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.6in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% Section formatting: bold uppercase, with a horizontal rule beneath
+\titleformat{\section}
+  {\normalsize\bfseries\uppercase}
+  {}{0pt}{}[\vspace{2pt}\hrule height 0.4pt\vspace{4pt}]
+\titlespacing*{\section}{0pt}{8pt}{2pt}
+
+% Tight bullet list
+\setlist[itemize]{leftmargin=14pt, topsep=2pt, itemsep=1pt, parsep=0pt}
+
+% Helper: entry with title (left) and date (right), then subtitle on next line
+\newcommand{\entry}[4]{%
+  \noindent\begin{tabularx}{\linewidth}{@{}X r@{}}
+    \textbf{#1} & #2 \\
+  \end{tabularx}\\[1pt]
+  \textit{#3}\par\vspace{1pt}
+}
+
+% Helper: project heading -- title -- subtitle (tech stack)
+\newcommand{\project}[2]{%
+  \noindent\textbf{#1}\\[1pt]
+  \textit{#2}\par\vspace{1pt}
+}
+
+\begin{document}
+
+%----------HEADING----------%
+\begin{center}
+    {\LARGE \textbf{Syed Zain-ul-Wahaj}}\\[4pt]
+    \small
+    \href{mailto:zainulwhaj4@gmail.com}{zainulwhaj4@gmail.com} \ $\cdot$ \
+    \href{https://www.linkedin.com/in/zain-ul-wahaj}{linkedin.com/in/zain-ul-wahaj} \ $\cdot$ \
+    \href{https://github.com/zainulwahaj}{github.com/zainulwahaj}
+\end{center}
+
+%----------SUMMARY----------%
+\section{Summary}
+3rd-year AI student at COMSATS (CGPA 3.6) with hands-on industry experience building production AI systems at a healthcare SaaS startup. I work across the full stack --- LLM-powered agentic pipelines, ML model training, AWS cloud infrastructure, and DevOps automation --- and I'm comfortable taking features from idea to deployed product.
+
+%----------EDUCATION----------%
+\section{Education}
+\entry{COMSATS University, Islamabad}{Sept 2023 -- Present}{Bachelor of Science in Artificial Intelligence $\cdot$ CGPA: 3.6}{}
+
+%----------EXPERIENCE----------%
+\section{Experience}
+\entry{GenMediTech PVT}{July 2025 -- Present}{AI Intern $\rightarrow$ Jr. AI Engineer $\cdot$ Full-time, Hybrid}{}
+\begin{itemize}
+    \item \textbf{SmartNotes AI} --- Designed and shipped core features for an AI-powered medical scribing SaaS: real-time speech transcription, GPT-driven SOAP note generation, televisit video integration, and automated billing/claim creation orchestrated with \textbf{LangGraph} and \textbf{OpenAI Agents SDK}.
+    \item \textbf{MedCodifier} --- Built end-to-end agentic AI pipelines for automated ICD/CPT medical code extraction, conflict analysis, and reimbursement estimation using \textbf{LangChain, LangGraph, and Pinecone} vector search with third-party payer API integrations.
+    \item Engineered \textbf{EHR integrations} (eClinicalWorks, CareCloud, Cerner) for bi-directional clinical data exchange across provider systems, standardising data flows between disparate healthcare platforms.
+    \item Created and updated \textbf{AWS cloud infrastructure} for both products using \textbf{AWS CDK (TypeScript)} --- provisioned Lambda (Docker containers), API Gateway, RDS, S3, CloudFront, Cognito, ECR, and Secrets Manager across multi-stack deployments; enforced IAM least-privilege policies and VPC network isolation for security compliance.
+    \item Set up a \textbf{CI/CD pipeline} using \textbf{AWS CodeBuild and CodePipeline} --- automated build, test, and deployment stages for containerised Python microservices, eliminating manual deployments and ensuring consistent delivery across development and production environments.
+\end{itemize}
+
+%----------PROJECTS----------%
+\section{Projects}
+
+\project{termview --- Terminal Image, GIF \& Video Viewer}{Python $\cdot$ Pillow $\cdot$ FFmpeg $\cdot$ React $\cdot$ TypeScript $\cdot$ Vite $\cdot$ Canvas API}
+\begin{itemize}
+    \item Built a cross-terminal media viewer that auto-detects \textbf{kitty, iTerm2, sixel, and ANSI block} graphics protocols with graceful fallback, \textbf{Floyd-Steinberg dithering} for 256-color terminals, truecolor escape output, and synchronised FFmpeg audio playback with keyboard transport controls (play/pause, seek, frame-step, volume).
+    \item Shipped a companion zero-upload web app (Vite + React + TypeScript) rendering \textbf{ASCII, half-block, pixel, and sixel-style} art entirely client-side via the Canvas API, with export to \textbf{PNG, animated GIF, TXT, and raw ANSI} --- no backend, no analytics, files never leave the browser.
+\end{itemize}
+
+\project{SecureVault --- Zero-Knowledge Encrypted File Vault}{FastAPI $\cdot$ Next.js 14 $\cdot$ TypeScript $\cdot$ libsodium $\cdot$ AWS CDK $\cdot$ PostgreSQL $\cdot$ Docker}
+\begin{itemize}
+    \item Architected a zero-knowledge file storage system where the backend is cryptographically blind --- all encryption occurs client-side using \textbf{XChaCha20-Poly1305} for file content, \textbf{X25519 ECDH} for key exchange, and \textbf{PBKDF2-SHA256} (100K iterations) for key derivation; plaintext and encryption keys never leave the browser.
+    \item Built secure file sharing via envelope encryption (FileKey re-encrypted with the recipient's X25519 public key), RFC 6238-compliant TOTP MFA with client-side encrypted secrets, and challenge-response authentication so the server verifies identity without ever seeing a user's password.
+    \item Deployed on AWS via CDK (VPC, Lambda, RDS, S3, CloudFront, Secrets Manager) with a fully automated deploy script handling CDK stack updates, frontend builds, S3 sync, and CloudFront cache invalidation in one command.
+\end{itemize}
+
+\project{Suicide Ideation Detection --- Mental Health NLP}{DistilBERT $\cdot$ PyTorch $\cdot$ Scikit-Learn $\cdot$ TF-IDF $\cdot$ Hugging Face Transformers $\cdot$ Next.js}
+\begin{itemize}
+    \item Fine-tuned \textbf{DistilBERT} on 232K stratified Reddit posts achieving \textbf{96.9\% accuracy} and \textbf{99.5\% ROC-AUC}, outperforming Logistic Regression (94.4\%) and SVM (94.2\%) baselines by \textasciitilde2.5\% through contextual attention over bag-of-words feature representations.
+    \item Ran a full comparative benchmark across three model classes with TF-IDF feature extraction, GridSearchCV hyperparameter tuning, ROC/PR curve analysis, and error analysis on hard cases (sarcasm, metaphorical language); deployed real-time inference through a Next.js frontend.
+\end{itemize}
+
+\project{RecipeHub --- AI-Powered Recipe Platform (Web + Mobile)}{FastAPI $\cdot$ React 19 $\cdot$ GPT-4o-mini $\cdot$ PostgreSQL $\cdot$ AWS Lambda $\cdot$ Docker $\cdot$ Flutter $\cdot$ Firebase $\cdot$ Alembic}
+\begin{itemize}
+    \item Built a full-stack recipe platform across \textbf{web (React 19 + FastAPI)} and \textbf{mobile (Flutter + Firebase)} --- GPT-4o-mini generates complete recipes from user-supplied ingredients with dietary filters (Halal, Vegan, Keto, Gluten-Free), cuisine styles, structured JSON output, and per-user token usage tracking.
+    \item Implemented JWT auth, RBAC (Regular/Chef roles), 5-star ratings, and version-controlled schema migrations via \textbf{Alembic}; deployed backend on AWS Lambda using Docker + Mangum adapter with Lambda Function URL for public access.
+\end{itemize}
+
+\project{PhoneWatch --- Real-Time Phone Usage Detection}{YOLOv8n $\cdot$ PyTorch $\cdot$ OpenCV $\cdot$ Python $\cdot$ AdamW $\cdot$ Cosine Annealing}
+\begin{itemize}
+    \item Fine-tuned \textbf{YOLOv8n} on a custom dataset of 810 images (214 original + 596 augmented) across phone/person object classes with AdamW optimiser and cosine annealing LR schedule over 50 epochs; achieved \textbf{83.8\% precision} and \textbf{72.4\% mAP@50} on a held-out test set of 81 images.
+    \item Addressed a \textasciitilde2.7:1 class imbalance (person vs phone instances) through targeted data augmentation (mosaic, MixUp, copy-paste); built a live inference pipeline using OpenCV for real-time webcam-based detection, with documented paths to improvement via balanced re-sampling and GPU deployment.
+\end{itemize}
+
+\project{TaskMGR --- Cross-Platform System Monitor}{.NET 8 $\cdot$ Avalonia UI 11.3 $\cdot$ C\# $\cdot$ MVVM $\cdot$ P/Invoke $\cdot$ CommunityToolkit.Mvvm}
+\begin{itemize}
+    \item Built a Windows Task Manager clone running natively on \textbf{Windows and macOS} from a single C\# codebase --- real-time CPU\%, memory, PID, and process status with 2s auto-refresh; process search, filtering, and termination.
+    \item Abstracted platform differences behind \textbf{IPlatformService} using Strategy + Factory patterns: Windows implementation uses \textbf{P/Invoke with kernel32.dll} for accurate delta-based CPU calculations with per-process temporal caching; macOS implementation parses native shell commands (\textbf{ps, vm\_stat, sysctl}) to handle Darwin's different API surface.
+    \item Published as self-contained single-file executables for Windows x64/ARM64 and macOS Intel/Apple Silicon with no runtime dependencies; MVVM architecture with source-generated ViewModels via \textbf{[ObservableProperty]} and \textbf{[RelayCommand]} attributes for minimal boilerplate.
+\end{itemize}
+
+%----------TECHNICAL SKILLS----------%
+\section{Technical Skills}
+\begin{tabularx}{\linewidth}{@{} >{\bfseries}l X @{}}
+Languages: & Python, TypeScript, JavaScript, C\#, C++, Java, Dart, Bash \\[2pt]
+AI / ML: & LangChain, LangGraph, OpenAI Agents SDK, DistilBERT, YOLOv8, Hugging Face Transformers, PyTorch, Scikit-Learn, Pinecone, OpenCV, Pandas, NumPy, TTS APIs \\[2pt]
+Web \& Mobile: & React, Next.js, FastAPI, Node.js, Express.js, Flutter, Firebase (Firestore, Auth, Storage), Tailwind CSS, ShadCN UI, Material UI, Framer Motion \\[2pt]
+Cloud \& Infra: & AWS (Lambda, CDK, EC2, RDS, S3, ECR, API Gateway, CloudFront, Cognito, CodeBuild, CodePipeline, Secrets Manager, VPC, IAM), Terraform, DigitalOcean, Vercel, Heroku \\[2pt]
+DevOps: & Docker, Docker Compose, Kubernetes (K8s), Jenkins, GitHub Actions, CI/CD Pipelines, Prometheus, Grafana, Sentry, Linux / CLI \\[2pt]
+Databases: & PostgreSQL (AWS RDS), MongoDB, MySQL, Redis, DynamoDB, Firebase Firestore, Supabase, Pinecone, S3 \\[2pt]
+Testing \& Tools: & Playwright, Selenium, JUnit, Git, Postman, Figma, Stripe, Alembic \\
+\end{tabularx}
+
+\end{document}
