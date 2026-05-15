@@ -6,11 +6,11 @@ const config: Config = {
     extend: {
       colors: {
         ink: {
-          DEFAULT: "#0a0a0b",
-          50: "#15151a",
-          100: "#1c1c22",
-          200: "#26262e",
-          300: "#33333d",
+          DEFAULT: "#101016",
+          50: "#1b1b25",
+          100: "#23232e",
+          200: "#2d2d3a",
+          300: "#39394a",
         },
         paper: {
           DEFAULT: "#ededed",

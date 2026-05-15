@@ -3,20 +3,23 @@
 @tailwind utilities;
 
 :root {
-  --bg: #0a0a0b;
-  --bg-soft: #111114;
+  --bg: #101016;
+  --bg-soft: #181821;
   --fg: #ededed;
   --fg-dim: #a8a8b3;
   --fg-mute: #6e6e7a;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.14);
+  --line: rgba(199, 210, 254, 0.09);
+  --line-strong: rgba(199, 210, 254, 0.16);
   --accent-1: #8b5cf6;
   --accent-2: #22d3ee;
   --accent-3: #fb7185;
 }
 
 html, body {
-  background: var(--bg);
+  background:
+    radial-gradient(circle at 18% 8%, rgba(139, 92, 246, 0.14), transparent 30rem),
+    radial-gradient(circle at 84% 18%, rgba(34, 211, 238, 0.12), transparent 32rem),
+    linear-gradient(135deg, #101016 0%, #12121b 45%, #0d1519 100%);
   color: var(--fg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

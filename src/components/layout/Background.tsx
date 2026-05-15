@@ -1,30 +1,37 @@
 export function Background() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      {/* base grid */}
-      <div className="absolute inset-0 bg-grid mask-radial opacity-[0.55]" />
-      {/* gradient orbs */}
       <div
-        className="absolute -left-40 top-20 h-[420px] w-[420px] rounded-full opacity-30 blur-3xl animate-float-slow"
+        className="absolute inset-0 opacity-90"
         style={{
           background:
-            "radial-gradient(closest-side, rgba(139,92,246,0.55), transparent 70%)",
+            "radial-gradient(ellipse at 18% 16%, rgba(139,92,246,0.22), transparent 34%), radial-gradient(ellipse at 82% 22%, rgba(34,211,238,0.16), transparent 36%), radial-gradient(ellipse at 64% 86%, rgba(251,113,133,0.11), transparent 38%), linear-gradient(135deg, #101016 0%, #13131d 48%, #0c161a 100%)",
+        }}
+      />
+      {/* base grid */}
+      <div className="absolute inset-0 bg-grid mask-radial opacity-[0.7]" />
+      {/* gradient orbs */}
+      <div
+        className="absolute -left-40 top-20 h-[520px] w-[520px] rounded-full opacity-35 blur-3xl animate-float-slow"
+        style={{
+          background:
+            "radial-gradient(closest-side, rgba(139,92,246,0.62), transparent 72%)",
         }}
       />
       <div
-        className="absolute right-[-10%] top-[40%] h-[520px] w-[520px] rounded-full opacity-25 blur-3xl animate-float-slow"
+        className="absolute right-[-10%] top-[40%] h-[620px] w-[620px] rounded-full opacity-30 blur-3xl animate-float-slow"
         style={{
           animationDelay: "-7s",
           background:
-            "radial-gradient(closest-side, rgba(34,211,238,0.45), transparent 70%)",
+            "radial-gradient(closest-side, rgba(34,211,238,0.52), transparent 72%)",
         }}
       />
       <div
-        className="absolute left-[20%] top-[110%] h-[420px] w-[420px] rounded-full opacity-20 blur-3xl animate-float-slow"
+        className="absolute left-[20%] top-[110%] h-[520px] w-[520px] rounded-full opacity-26 blur-3xl animate-float-slow"
         style={{
           animationDelay: "-3.5s",
           background:
-            "radial-gradient(closest-side, rgba(251,113,133,0.40), transparent 70%)",
+            "radial-gradient(closest-side, rgba(251,113,133,0.46), transparent 72%)",
         }}
       />
       {/* grain */}
@@ -37,7 +44,7 @@ export function Background() {
         }}
       />
       {/* vignette */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-ink" />
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-ink/5 to-ink/55" />
     </div>
   );
 }

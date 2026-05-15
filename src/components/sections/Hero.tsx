@@ -35,17 +35,17 @@ export function Hero() {
               transition={{ duration: 0.9, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
               className="display-tight inline-block"
             >
-              I build
+              AI Engineer
             </motion.span>
           </span>
-          <span className="block overflow-hidden pb-[0.05em]">
+          <span className="block overflow-hidden pb-[0.08em] pr-[0.14em]">
             <motion.span
               initial={{ y: "110%" }}
               animate={{ y: 0 }}
               transition={{ duration: 0.9, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="display inline-block text-gradient"
+              className="display inline-block pr-[0.06em] text-gradient"
             >
-              production AI
+              Full-stack developer
             </motion.span>
           </span>
           <span className="block overflow-hidden pb-[0.05em]">
@@ -55,7 +55,7 @@ export function Hero() {
               transition={{ duration: 0.9, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className="display-tight inline-block"
             >
-              & the cloud it runs on.
+              Cloud infrastructure
             </motion.span>
           </span>
         </h1>
@@ -67,10 +67,8 @@ export function Hero() {
           transition={{ duration: 0.8, delay: 0.55, ease: [0.22, 1, 0.36, 1] }}
           className="mt-8 max-w-2xl text-base leading-relaxed text-paper-dim md:text-lg"
         >
-          I&apos;m Zain — an{" "}
-          <span className="text-paper">{site.role}</span> at GenMediTech. I build
-          LLM-driven agents, train models for real-world data, and own the AWS
-          they run on.
+          Junior AI Engineer at GenMediTech with experience in LLM applications,
+          full-stack development, model workflows, and AWS infrastructure.
         </motion.p>
 
         {/* meta row */}
