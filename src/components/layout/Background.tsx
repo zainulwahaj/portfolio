@@ -10,33 +10,9 @@ export function Background() {
       />
       {/* base grid */}
       <div className="absolute inset-0 bg-grid mask-radial opacity-[0.7]" />
-      {/* gradient orbs */}
+      {/* static grain (no animation) — cheap */}
       <div
-        className="absolute -left-40 top-20 h-[520px] w-[520px] rounded-full opacity-35 blur-3xl animate-float-slow"
-        style={{
-          background:
-            "radial-gradient(closest-side, rgba(139,92,246,0.62), transparent 72%)",
-        }}
-      />
-      <div
-        className="absolute right-[-10%] top-[40%] h-[620px] w-[620px] rounded-full opacity-30 blur-3xl animate-float-slow"
-        style={{
-          animationDelay: "-7s",
-          background:
-            "radial-gradient(closest-side, rgba(34,211,238,0.52), transparent 72%)",
-        }}
-      />
-      <div
-        className="absolute left-[20%] top-[110%] h-[520px] w-[520px] rounded-full opacity-26 blur-3xl animate-float-slow"
-        style={{
-          animationDelay: "-3.5s",
-          background:
-            "radial-gradient(closest-side, rgba(251,113,133,0.46), transparent 72%)",
-        }}
-      />
-      {/* grain */}
-      <div
-        className="absolute inset-0 opacity-[0.04] animate-grain"
+        className="absolute inset-0 opacity-[0.04]"
         style={{
           backgroundImage:
             "url(\"data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")",

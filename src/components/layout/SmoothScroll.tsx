@@ -5,6 +5,14 @@ import Lenis from "lenis";
 
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
   useEffect(() => {
+    // Skip on touch / coarse pointers — native scrolling on iOS/Android is smoother
+    // and Lenis can fight momentum scroll. Also respect reduced motion.
+    const isCoarse = window.matchMedia("(pointer: coarse)").matches;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (isCoarse || reduceMotion) return;
+
     const lenis = new Lenis({
       duration: 1.1,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -13,14 +21,15 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       touchMultiplier: 1.4,
     });
 
-    function raf(time: number) {
+    let raf = 0;
+    function loop(time: number) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
+      raf = requestAnimationFrame(loop);
     }
-    const id = requestAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
 
     return () => {
-      cancelAnimationFrame(id);
+      cancelAnimationFrame(raf);
       lenis.destroy();
     };
   }, []);
