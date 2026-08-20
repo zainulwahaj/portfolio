@@ -1,26 +1,20 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Instrument_Serif } from "next/font/google";
+import { Archivo, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { SmoothScroll } from "@/components/layout/SmoothScroll";
-import { CursorGlow } from "@/components/layout/CursorGlow";
 import { site } from "@/data/content";
 
-const sans = Inter({
+const display = Archivo({
   subsets: ["latin"],
-  variable: "--font-sans",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-display",
   display: "swap",
 });
 
-const mono = JetBrains_Mono({
+const mono = IBM_Plex_Mono({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   variable: "--font-mono",
-  display: "swap",
-});
-
-const serif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-serif",
   display: "swap",
 });
 
@@ -45,9 +39,7 @@ export const metadata: Metadata = {
     description: site.description,
   },
   icons: {
-    icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-    ],
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
   },
 };
 
@@ -55,9 +47,9 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} ${serif.variable}`}>
-      <body className="bg-ink text-paper font-sans antialiased">
-        <CursorGlow />
+    <html lang="en" className={`${display.variable} ${mono.variable}`}>
+      <body className="bg-paper text-ink font-mono antialiased">
+        <div className="paper-grain" aria-hidden />
         <SmoothScroll>{children}</SmoothScroll>
       </body>
     </html>

@@ -1,58 +1,53 @@
-import { Reveal } from "@/components/ui/Reveal";
-import { SectionLabel } from "@/components/ui/SectionLabel";
+"use client";
+
+import { motion } from "framer-motion";
+import { about } from "@/data/content";
 
 export function About() {
   return (
-    <section id="about" className="relative px-5 py-32 md:py-40">
-      <div className="mx-auto max-w-6xl">
-        <Reveal>
-          <SectionLabel number="01" label="ABOUT" />
-        </Reveal>
-
-        <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-10 md:grid-cols-12">
-          <div className="md:col-span-7">
-            <Reveal delay={0.05}>
-              <p className="display-tight text-[clamp(1.75rem,3.5vw,2.75rem)] leading-[1.15] text-paper">
-                I&apos;m a third-year AI student at COMSATS, and most of my time
-                goes into shipping{" "}
-                <span className="text-gradient">real AI products</span> at a
-                healthcare SaaS — not just coursework.
-              </p>
-            </Reveal>
-            <Reveal delay={0.15}>
-              <p className="mt-6 max-w-xl text-paper-dim leading-relaxed">
-                I&apos;m comfortable across the stack — building the agent, training
-                the model, writing the API, and standing up the AWS that runs
-                them. I like taking a rough idea and turning it into something
-                people can actually use.
-              </p>
-            </Reveal>
-          </div>
-
-          <div className="md:col-span-5">
-            <Reveal delay={0.2}>
-              <dl className="grid grid-cols-2 gap-y-6 border-l border-white/10 pl-8 font-mono text-[12px]">
-                <div>
-                  <dt className="text-paper-mute uppercase tracking-[0.18em] text-[10px]">Role</dt>
-                  <dd className="mt-1 text-paper">Jr. AI Engineer</dd>
-                </div>
-                <div>
-                  <dt className="text-paper-mute uppercase tracking-[0.18em] text-[10px]">Focus</dt>
-                  <dd className="mt-1 text-paper">Agentic AI · Cloud</dd>
-                </div>
-                <div>
-                  <dt className="text-paper-mute uppercase tracking-[0.18em] text-[10px]">Stack</dt>
-                  <dd className="mt-1 text-paper">Python · TS · AWS</dd>
-                </div>
-                <div>
-                  <dt className="text-paper-mute uppercase tracking-[0.18em] text-[10px]">Based</dt>
-                  <dd className="mt-1 text-paper">Islamabad, PK</dd>
-                </div>
-              </dl>
-            </Reveal>
-          </div>
-        </div>
+    <section id="about" className="mx-auto max-w-[980px] scroll-mt-16 px-4 py-24 sm:px-8 lg:py-32">
+      <div className="mb-10 flex items-center gap-4">
+        <span className="shrink-0 text-[10.5px] font-semibold tracking-[0.2em] text-accent">01 — ABOUT</span>
+        <motion.span
+          initial={{ scaleX: 0 }}
+          whileInView={{ scaleX: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+          style={{ transformOrigin: "left" }}
+          className="h-px flex-1 bg-ink/25"
+        />
       </div>
+      <motion.p
+        initial={{ clipPath: "inset(0 0 0 0)" }}
+        className="relative max-w-[32ch] font-display text-2xl font-semibold leading-[1.3] tracking-[-0.015em] sm:text-3xl lg:text-4xl"
+      >
+        <span className="relative inline">
+          {about.statement}
+          <motion.span
+            initial={{ scaleX: 1 }}
+            whileInView={{ scaleX: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.95, ease: [0.7, 0, 0.2, 1], delay: 0.15 }}
+            style={{ transformOrigin: "right" }}
+            className="absolute inset-0 bg-ink"
+          />
+        </span>
+      </motion.p>
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.8, delay: 0.16 }}
+        className="mt-8 flex flex-wrap gap-x-12 gap-y-3 text-[11.5px] leading-[2] text-ink-dim"
+      >
+        {about.facts.map((f) => (
+          <div key={f.k}>
+            {f.k.toUpperCase()}
+            <br />
+            <span className={f.accent ? "font-semibold text-accent" : "text-ink"}>{f.v}</span>
+          </div>
+        ))}
+      </motion.div>
     </section>
   );
 }

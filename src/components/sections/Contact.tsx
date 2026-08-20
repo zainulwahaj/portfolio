@@ -1,128 +1,126 @@
 "use client";
 
-import { Reveal } from "@/components/ui/Reveal";
-import { SectionLabel } from "@/components/ui/SectionLabel";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { useRef } from "react";
 import { site } from "@/data/content";
-import { ArrowUpRight, Download, Mail, Github, Linkedin, type LucideIcon } from "lucide-react";
 
-export function Contact() {
+const LETTERS = ["L", "E", "T", "'", "S", " ", "T", "A", "L", "K", " ", "→"];
+
+function AssembleLetters() {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.95", "start 0.35"] });
+
   return (
-    <section id="contact" className="relative px-5 py-32 md:py-40">
-      <div className="mx-auto max-w-6xl">
-        <Reveal>
-          <SectionLabel number="06" label="CONTACT" />
-        </Reveal>
-
-        <Reveal delay={0.05}>
-          <h2 className="mt-8 display-tight text-[clamp(2.5rem,8vw,6rem)] leading-[0.95]">
-            Have something{" "}
-            <span className="display text-gradient">worth building</span>?
-          </h2>
-        </Reveal>
-
-        <Reveal delay={0.15}>
-          <p className="mt-8 max-w-xl text-lg leading-relaxed text-paper-dim">
-            I&apos;m open to AI, full-stack and cloud roles — full-time or
-            contract. If you&apos;re building something interesting, I&apos;d like
-            to hear about it.
-          </p>
-        </Reveal>
-
-        {/* primary email link */}
-        <Reveal delay={0.2}>
-          <a
-            href={`mailto:${site.email}`}
-            className="group mt-10 inline-flex items-center gap-3 border-b border-white/15 pb-1 font-serif text-[clamp(1.5rem,3.5vw,2.5rem)] italic text-paper transition-colors hover:border-paper hover:text-gradient"
-          >
-            {site.email}
-            <ArrowUpRight
-              size={28}
-              className="transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
-            />
-          </a>
-        </Reveal>
-
-        {/* links grid */}
-        <Reveal delay={0.25}>
-          <div className="mt-14 grid grid-cols-2 gap-3 md:grid-cols-4">
-            <ContactLink
-              href={`mailto:${site.email}`}
-              label="Email"
-              value="zainulwhaj4@…"
-              Icon={Mail}
-            />
-            <ContactLink
-              href={site.github}
-              label="GitHub"
-              value="zainulwahaj"
-              Icon={Github}
-              external
-            />
-            <ContactLink
-              href={site.linkedin}
-              label="LinkedIn"
-              value="zain-ul-wahaj"
-              Icon={Linkedin}
-              external
-            />
-            <ContactLink
-              href={site.cv}
-              label="Resume"
-              value="PDF · 2 pages"
-              Icon={Download}
-              download
-            />
-          </div>
-        </Reveal>
-
-        {/* footer */}
-        <Reveal delay={0.4}>
-          <div className="mt-24 flex flex-col items-start justify-between gap-3 border-t border-white/8 pt-8 font-mono text-[10.5px] uppercase tracking-[0.18em] text-paper-mute md:flex-row md:items-center">
-            <span>© {new Date().getFullYear()} {site.name}</span>
-            <span>Built with Next.js · Framer Motion · ☕</span>
-          </div>
-        </Reveal>
-      </div>
-    </section>
+    <div ref={ref} className="overflow-hidden pb-2">
+      <a
+        href={`mailto:${site.email}`}
+        className="block font-display text-[13vw] font-extrabold uppercase leading-[0.92] tracking-[-0.03em] transition-colors hover:text-accent sm:text-7xl lg:text-8xl xl:text-[10.5rem]"
+      >
+        {LETTERS.map((ch, i) => (
+          <Letter key={i} ch={ch} i={i} progress={scrollYProgress} />
+        ))}
+      </a>
+    </div>
   );
 }
 
-function ContactLink({
-  href,
-  label,
-  value,
-  Icon,
-  external,
-  download,
-}: {
-  href: string;
-  label: string;
-  value: string;
-  Icon: LucideIcon;
-  external?: boolean;
-  download?: boolean;
-}) {
+function Letter({ ch, i, progress }: { ch: string; i: number; progress: any }) {
+  const y = useTransform(progress, (p: number) => {
+    const pe = Math.min(1, Math.max(0, p * 1.55 - i * 0.05));
+    const e = 1 - Math.pow(1 - pe, 3);
+    return `${(1 - e) * 115}%`;
+  });
+  const opacity = useTransform(progress, (p: number) => {
+    const pe = Math.min(1, Math.max(0, p * 1.55 - i * 0.05));
+    const e = 1 - Math.pow(1 - pe, 3);
+    return 0.05 + 0.95 * e;
+  });
+  if (ch === " ") return <span className="inline-block w-[0.3em]" />;
   return (
-    <a
-      href={href}
-      target={external ? "_blank" : undefined}
-      rel={external ? "noopener noreferrer" : undefined}
-      download={download ? true : undefined}
-      className="group flex flex-col gap-3 rounded-xl border border-white/8 bg-white/[0.02] p-4 transition-all hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.05]"
+    <motion.span style={{ y, opacity }} className={`inline-block ${ch === "→" ? "text-accent" : ""}`}>
+      {ch}
+    </motion.span>
+  );
+}
+
+export function Contact() {
+  return (
+    <section
+      id="contact"
+      className="mx-auto flex min-h-[72vh] max-w-[980px] scroll-mt-16 flex-col justify-center px-4 py-24 sm:px-8 lg:py-32"
     >
-      <div className="flex items-center justify-between">
-        <Icon size={16} className="text-paper-dim group-hover:text-paper" />
-        <ArrowUpRight
-          size={14}
-          className="text-paper-mute transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-paper"
+      <div className="mb-10 flex items-center gap-4">
+        <span className="shrink-0 text-[10.5px] font-semibold tracking-[0.2em] text-accent">06 — CONTACT</span>
+        <motion.span
+          initial={{ scaleX: 0 }}
+          whileInView={{ scaleX: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+          style={{ transformOrigin: "left" }}
+          className="h-px flex-1 bg-ink/25"
         />
       </div>
-      <div>
-        <div className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-paper-mute">
-          {label}
-        </div>
-        <div className="mt-1 font-mono text-[12.5px] text-paper">{value}</div>
+
+      <AssembleLetters />
+
+      <div className="mt-10 flex flex-wrap items-start justify-between gap-6 lg:mt-12">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.8, delay: 0.06 }}
+          className="min-w-[min(100%,320px)] text-[12.5px] leading-[2.3]"
+        >
+          <div>
+            $ <span className="font-semibold text-accent">mail</span>{" "}
+            <a href={`mailto:${site.email}`} className="border-b border-ink font-semibold">{site.email}</a>
+          </div>
+          <div>
+            $ <span className="font-semibold text-accent">open</span>{" "}
+            <a href={site.github} target="_blank" rel="noopener" className="border-b border-ink">
+              {site.github.replace("https://", "")}
+            </a>
+          </div>
+          <div>
+            $ <span className="font-semibold text-accent">open</span>{" "}
+            <a href={site.linkedin} target="_blank" rel="noopener" className="border-b border-ink">
+              {site.linkedin.replace("https://", "")}
+            </a>
+          </div>
+        </motion.div>
+        <motion.div
+          initial={{ opacity: 0, rotate: -15, scale: 1.9 }}
+          whileInView={{ opacity: 1, rotate: -6, scale: 1 }}
+          viewport={{ once: true, margin: "-40px" }}
+          transition={{ duration: 0.55, ease: [0.2, 1.4, 0.3, 1] }}
+          className="border-2 border-double border-accent px-5 py-3.5 text-center text-xs font-semibold tracking-[0.24em] text-accent"
+        >
+          OPEN TO WORK
+          <div className="mt-1.5 text-[9px] font-normal tracking-[0.3em]">CLEARED · 2026</div>
+        </motion.div>
       </div>
-    </a>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.8, delay: 0.14 }}
+        className="mt-14 flex flex-wrap items-end justify-between gap-5"
+      >
+        <div>
+          <div
+            className="h-7 w-[150px]"
+            style={{
+              background:
+                "repeating-linear-gradient(90deg, #15160F 0 2px, transparent 2px 4px, #15160F 4px 7px, transparent 7px 9px, #15160F 9px 10px, transparent 10px 13px)",
+            }}
+          />
+          <div className="mt-1.5 text-[9px] tracking-[0.3em] text-ink-dim">SZW-001-2026 · {site.location}</div>
+        </div>
+        <span className="text-[10px] tracking-[0.2em] text-ink-dim">
+          © 2026 {site.name.toUpperCase()} — <a href="#top" className="border-b border-dotted border-ink-dim">BACK TO TOP ↑</a>
+        </span>
+      </motion.div>
+    </section>
   );
 }

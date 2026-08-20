@@ -1,79 +1,43 @@
-import { Reveal } from "@/components/ui/Reveal";
-import { SectionLabel } from "@/components/ui/SectionLabel";
-import { DemoFrame } from "@/components/demos/DemoFrame";
-import { demos } from "@/components/demos/registry";
+"use client";
+
+import { motion } from "framer-motion";
 import { lab } from "@/data/content";
-import { ArrowUpRight } from "lucide-react";
 
 export function Lab() {
   return (
-    <section id="lab" className="relative px-5 py-32 md:py-40">
-      <div className="mx-auto max-w-6xl">
-        <Reveal>
-          <SectionLabel number="04" label="LAB / OTHER" />
-        </Reveal>
-
-        <Reveal delay={0.05}>
-          <h2 className="mt-6 display-tight text-[clamp(2rem,4vw,3rem)] leading-[1.05]">
-            <span className="text-paper-dim">Smaller experiments,</span>{" "}
-            <span className="display text-gradient">CLIs &amp; agents.</span>
-          </h2>
-        </Reveal>
-
-        <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-12">
-          {/* termview as featured lab demo */}
-          <Reveal className="md:col-span-7">
-            <DemoFrame title="termview · pip install termview" variant="terminal" accent="cyan">
-              {(() => {
-                const D = demos["termview"];
-                return D ? <D /> : null;
-              })()}
-            </DemoFrame>
-          </Reveal>
-
-          <div className="md:col-span-5">
-            <div className="grid gap-3">
-              {lab.map((l, i) => (
-                <Reveal key={l.slug} delay={0.1 + i * 0.08}>
-                  <a
-                    href={l.href ?? "#"}
-                    target={l.href ? "_blank" : undefined}
-                    rel="noopener noreferrer"
-                    className="group block rounded-xl border border-white/8 bg-white/[0.02] p-5 transition-colors hover:border-white/15 hover:bg-white/[0.04]"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-mono text-[14px] text-paper">{l.title}</h3>
-                      {l.href ? (
-                        <ArrowUpRight
-                          size={14}
-                          className="text-paper-mute transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-paper"
-                        />
-                      ) : (
-                        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-paper-mute">
-                          WIP
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-2 text-[13px] leading-relaxed text-paper-dim">
-                      {l.blurb}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-1">
-                      {l.stack.map((s) => (
-                        <span
-                          key={s}
-                          className="rounded border border-white/8 px-1.5 py-0.5 font-mono text-[10px] text-paper-mute"
-                        >
-                          {s}
-                        </span>
-                      ))}
-                    </div>
-                  </a>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </div>
+    <section id="lab" className="mx-auto max-w-[980px] scroll-mt-16 px-4 py-24 sm:px-8 lg:py-32">
+      <div className="mb-8 flex items-center gap-4">
+        <span className="shrink-0 text-[10.5px] font-semibold tracking-[0.2em] text-accent">04 — LAB · SIDE EXPERIMENTS</span>
+        <motion.span
+          initial={{ scaleX: 0 }}
+          whileInView={{ scaleX: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+          style={{ transformOrigin: "left" }}
+          className="h-px flex-1 bg-ink/25"
+        />
       </div>
+      {lab.map((item, i) => (
+        <motion.div
+          key={item.id}
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.7, delay: i * 0.06 }}
+          className="-mx-2 flex flex-wrap items-baseline gap-x-3.5 gap-y-2 border-b border-dotted border-ink/35 px-2 py-4 text-[12.5px] transition-colors hover:bg-ink/[0.045]"
+        >
+          <span className="text-[9px] tracking-[0.2em] text-ink-mute">{item.id}</span>
+          {item.href ? (
+            <a href={item.href} target="_blank" rel="noopener" className="border-b border-ink font-semibold hover:text-accent">
+              {item.name} ↗
+            </a>
+          ) : (
+            <span className="font-semibold">{item.name}</span>
+          )}
+          <span className="leading-[1.7] text-ink-dim">{item.desc}</span>
+          <span className="ml-auto text-[10.5px] font-semibold text-accent">{item.tag}</span>
+        </motion.div>
+      ))}
     </section>
   );
 }
