@@ -186,6 +186,19 @@ void main(){
 
   async function boot(root) {
     const me = ++gen;
+    // Visitors who ask their system for less motion get a calmer profile: the name is already standing, no drops
+    // fly in or fall away, the metal keeps a slower pace and text fades in where it stands. motion=full or
+    // motion=calm in the address, or data-mx-profile on the root, settles it by hand.
+    const asked = new URLSearchParams(window.location.search).get('motion') || root.dataset.mxProfile || '';
+    const less = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let calm = false;
+    const settle = () => {
+      calm = asked === 'calm' || (asked !== 'full' && less.matches);
+      if (calm) root.dataset.mxCalm = '1'; else delete root.dataset.mxCalm;
+    };
+    settle();
+    less.addEventListener('change', settle);
+
     // Blocks of text rise into place the first time they are seen.
     root.dataset.mxAnim = '1';
     const watched = new WeakSet();
@@ -254,7 +267,7 @@ void main(){
       const el = e.target instanceof Element ? e.target : null;
       ptr.quiet = !!(el && el.closest('p, a, button, h3, li, dl, code'));
     };
-    const onDown = (e) => { if (e.pointerType !== 'touch') ptr.pulse = 1; };
+    const onDown = (e) => { if (e.pointerType !== 'touch' && !calm) ptr.pulse = 1; };
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown, { passive: true });
 
@@ -276,7 +289,7 @@ void main(){
       e.preventDefault();
       const frame = scrollerOf(root);
       const top = to.getBoundingClientRect().top + (frame ? frame.scrollTop - frame.getBoundingClientRect().top : window.scrollY);
-      (frame || window).scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      (frame || window).scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
     };
     document.addEventListener('click', onClick);
 
@@ -284,6 +297,7 @@ void main(){
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
       document.removeEventListener('click', onClick);
+      less.removeEventListener('change', settle);
       if (document.fonts.removeEventListener) document.fonts.removeEventListener('loadingdone', onFonts);
       io.disconnect();
     };
@@ -292,7 +306,7 @@ void main(){
     const drops = new Float32Array(DROPS * 3), boxes = new Float32Array(8), state = new Float32Array(8);
     // where the loose drops join a word as it gathers, and where they let go of it as it leaves
     const IN = [[0.14, 0.38], [0.33, 0.6], [0.52, 0.34], [0.69, 0.58], [0.86, 0.4], [0.42, 0.5]], OUT = [0.2, 0.41, 0.63, 0.82];
-    let t = 0, last = performance.now(), frames = 0, ema = 0.016, slow = 0, frozen = false, held = -1;
+    let t = 0, last = performance.now(), frames = 0, ema = 0.016, slow = 0, frozen = false, held = -1, shown = 0;
     const born = last;
 
     function step(now, auto) {
@@ -302,7 +316,7 @@ void main(){
       // frames can come far apart when the page is not in front: time keeps its pace, the springs keep short steps
       const real = Math.max(0, (now - last) / 1000), dt = Math.min(0.05, real);
       last = now;
-      if (playing) t += Math.min(real, 0.5);
+      if (playing) t += Math.min(real, 0.5) * (calm ? 0.6 : 1);
       frames++;
       if (frames % 60 === 0) { watch(); if (wordEls.some((el) => !el.isConnected)) { stop(); start(); return; } }
       // a machine that cannot keep up gets a smaller picture, never a slower one
@@ -315,7 +329,7 @@ void main(){
       }
       size();
 
-      const intro = held >= 0 ? held : frozen ? 1 : 1 - (1 - clamp01((now - born - 250) / 2600)) ** 3;
+      const intro = held >= 0 ? held : frozen || calm ? 1 : 1 - (1 - clamp01((now - born - 250) / 2600)) ** 3;
       const seen = [];
       for (let i = 0; i < wordEls.length; i++) {
         if (!ready[i]) continue;
@@ -350,13 +364,16 @@ void main(){
         tr = (50 * s + 3) * focus.p;
       }
       if (!ptr.placed) { ptr.bx = tx; ptr.by = ty; ptr.placed = true; }
-      ptr.vx += ((tx - ptr.bx) * 70 - ptr.vx * 11) * dt; ptr.vy += ((ty - ptr.by) * 70 - ptr.vy * 11) * dt;
+      // the calmer profile follows without the bounce
+      const drag = calm ? 17 : 11;
+      ptr.vx += ((tx - ptr.bx) * 70 - ptr.vx * drag) * dt; ptr.vy += ((ty - ptr.by) * 70 - ptr.vy * drag) * dt;
       ptr.bx += ptr.vx * dt; ptr.by += ptr.vy * dt;
       ptr.r += (tr - ptr.r) * (1 - Math.exp(-dt / 0.22));
       ptr.pulse *= Math.exp(-dt / 0.25);
       put(ptr.bx, ptr.by, ptr.r * (1 + 0.45 * ptr.pulse));
 
       // five loose drops: round the word while there is one, otherwise trailing the pointer through open space
+      // (the calmer profile keeps them to the word)
       sats.forEach((d, k) => {
         let sx = d.x, sy = d.y, sr = 0;
         if (focus && focus.p > 0.05) {
@@ -364,17 +381,18 @@ void main(){
           sx = r.x + r.w * 0.5 + Math.sin(t * (0.19 + 0.03 * k) + a) * r.w * (0.2 + 0.05 * k);
           sy = r.y + r.h * 0.47 + Math.sin(t * (0.27 + 0.021 * k) + a * 2.3) * r.h * (0.3 + 0.035 * k);
           sr = ((22 + 9 * (k % 3)) * s + 2) * Math.min(1, focus.p * 1.6);
-        } else if (live && !ptr.quiet) {
+        } else if (live && !ptr.quiet && !calm) {
           const a = t * (0.9 + 0.23 * k) * (k % 2 ? 1 : -1) + k * 1.3, rad = 60 + 17 * k;
           sx = ptr.bx + Math.cos(a) * rad; sy = ptr.by + Math.sin(a) * rad * 0.8; sr = 6 + 2.5 * (k % 3);
         }
-        if (!d.set) { d.x = sx; d.y = sy; d.set = true; }
+        // in the calmer profile a drop is never seen crossing the page: it comes up where it belongs
+        if (!d.set || (calm && d.r < 1)) { d.x = sx; d.y = sy; d.set = true; }
         const e = 1 - Math.exp(-dt / (0.22 + 0.07 * k));
         d.x += (sx - d.x) * e; d.y += (sy - d.y) * e; d.r += (sr - d.r) * (1 - Math.exp(-dt / 0.26));
         put(d.x, d.y, d.r);
       });
 
-      if (lead) {
+      if (lead && !calm) {
         const r = lead.r, far = Math.max(w, vh) * 0.75;
         // gathering: drops come in from all round and are taken up by the letters
         IN.forEach(([u, v], k) => {
@@ -394,8 +412,9 @@ void main(){
 
       // the room turns a little with the pointer and with the page, so the lights never sit still on the metal
       const ease = 1 - Math.exp(-dt / 0.35);
-      ptr.lx += ((live ? (ptr.x / w - 0.5) * 0.9 : 0) - ptr.lx) * ease;
-      ptr.ly += ((live ? (ptr.y / vh - 0.5) * 0.4 : 0) - ptr.ly) * ease;
+      const turn = calm ? 0.5 : 1;
+      ptr.lx += ((live ? (ptr.x / w - 0.5) * 0.9 * turn : 0) - ptr.lx) * ease;
+      ptr.ly += ((live ? (ptr.y / vh - 0.5) * 0.4 * turn : 0) - ptr.ly) * ease;
       const drift = lead ? (lead.c - 0.42) * 0.55 : 0;
 
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -409,6 +428,7 @@ void main(){
       gl.uniform3fv(loc('uDrop'), drops);
       gl.uniform2f(loc('uLook'), ptr.lx + 0.22 * Math.sin(t * 0.21), ptr.ly + 0.06 * Math.sin(t * 0.17) + drift);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      shown = n;
     }
     const tick = (now) => step(now, true);
     requestAnimationFrame(tick);
@@ -420,7 +440,7 @@ void main(){
         const now = performance.now();
         last = now;
         for (let i = 0; i < 40; i++) step(now + i * 16, false);
-        return { w, vh, px, quality, words: ready.filter(Boolean).length };
+        return { w, vh, px, quality, words: ready.filter(Boolean).length, calm, drops: shown };
       },
     };
   }

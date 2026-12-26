@@ -43,7 +43,13 @@ If frames take too long, the script lowers the resolution it renders at and leav
 
 Without WebGL2 or without JavaScript the chapter words are set as plain type and the rest of the page reads the same.
 
-The page animates by default and has a "Pause motion" button in the bar. It does not read the system's reduced-motion setting yet.
+## Motion
+
+The page animates by default and has a "Pause motion" button in the bar.
+
+When the system asks for reduced motion the page runs a calmer profile. The name is already formed when the page opens, no drops fly in or fall away, the metal keeps a slower pace, text fades in without sliding, and links jump without smooth scrolling. The words still gather and run off as the page is scrolled, because that follows the reader's own scrolling.
+
+Add `?motion=full` or `?motion=calm` to the address to choose a profile by hand.
 
 ## Deploy
 
