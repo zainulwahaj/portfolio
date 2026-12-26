@@ -1,55 +1,56 @@
-# zain-portfolio
+# portfolio
 
-Personal portfolio site for Syed Zain-ul-Wahaj — AI Engineer.
+The source of my personal site, <https://portfolio-orpin-eight-48.vercel.app>. It is one static page with no framework and no build step.
 
-Built with **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, and **Lenis** smooth scroll. Coded animated demos in place of screen-captured videos.
+## What is in here
 
-## Develop
+- `public/index.html` holds all the content.
+- `public/mercury.css` is the layout and the type. The page is set in Mona Sans, loaded from Google Fonts.
+- `public/mercury.js` draws the liquid metal: one WebGL2 fragment shader on a canvas that stays behind the text.
+- `public/favicon.svg` is the icon.
+- `public/Zain_ul_Wahaj_Resume.pdf` and its `.tex` source are an older résumé. They stay so that existing links to them keep working. The page does not link to them.
+- `vercel.json` tells Vercel to serve `public/` as it is.
 
-```bash
-pnpm install
-pnpm dev          # http://localhost:3000
-```
+## Run it
 
-## Build
-
-```bash
-pnpm build
-pnpm start
-```
-
-## Deploy (Vercel)
+Serve the `public` folder with any static file server and open the address it prints.
 
 ```bash
-npx vercel
+npx serve public
 ```
 
-Or connect the repo at <https://vercel.com/new> — zero config required.
-
-## Structure
-
-```
-src/
-├── app/
-│   ├── layout.tsx              # fonts, smooth scroll, cursor glow
-│   ├── page.tsx                # single-page composition
-│   ├── globals.css             # design tokens
-│   └── opengraph-image.tsx     # auto-generated OG card
-├── components/
-│   ├── layout/                 # Nav, Background, SmoothScroll, CursorGlow
-│   ├── sections/               # Hero, About, Experience, Projects, Lab, Stack, Contact
-│   ├── demos/                  # 8 coded animated demos + DemoFrame + registry
-│   └── ui/                     # Reveal, SectionLabel
-└── data/content.ts             # all site copy
+```bash
+python -m http.server 8000 --directory public
 ```
 
-## Editing content
+There is nothing to install and nothing to build.
 
-All copy lives in `src/data/content.ts` — projects, skills, experience, education,
-contact info. Update there and everything propagates.
+## Edit it
 
-## Adding a new project
+All the text is in `public/index.html`.
 
-1. Add an entry to `projects` in `src/data/content.ts`.
-2. Create a new demo component in `src/components/demos/`.
-3. Register it in `src/components/demos/registry.tsx` under the `demo` key you used.
+The name and the four chapter words are headings with a `data-mx-word` attribute. The script reads that attribute and draws the word in metal, scaled to the width of the page, so short words work best. The heading's own text is what screen readers and search engines get.
+
+Blocks with a `data-mx-in` attribute rise into place the first time they are scrolled into view. The value (1 to 4) sets the order within a group.
+
+## How the metal is drawn
+
+Each word is drawn once on a 2D canvas in Unbounded, blurred into a soft field and stored as a layer of a texture array. The shader reads the field as a liquid surface: there is metal wherever the field passes a threshold, the slope of the field gives the surface its direction, and that direction mirrors a small room of lights described in the shader. The loose drops are added to the same field, which is why they merge with the letters. A word gathers as it scrolls into view and runs off as it leaves.
+
+If frames take too long, the script lowers the resolution it renders at and leaves the speed alone.
+
+## Fallbacks
+
+Without WebGL2 or without JavaScript the chapter words are set as plain type and the rest of the page reads the same.
+
+## Motion
+
+The page animates by default and has a "Pause motion" button in the bar.
+
+When the system asks for reduced motion the page runs a calmer profile. The name is already formed when the page opens, no drops fly in or fall away, the metal keeps a slower pace, text fades in without sliding, and links jump without smooth scrolling. The words still gather and run off as the page is scrolled, because that follows the reader's own scrolling.
+
+Add `?motion=full` or `?motion=calm` to the address to choose a profile by hand.
+
+## Deploy
+
+Vercel deploys `main` on every push. `vercel.json` sets the framework to none and the output directory to `public`, so nothing is built.
