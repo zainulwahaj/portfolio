@@ -5,8 +5,9 @@ The source of my personal site, <https://zainulwahaj.pages.dev>. It is one stati
 ## What is in here
 
 - `public/index.html` holds all the content.
-- `public/mercury.css` is the layout and the type. The page is set in Mona Sans, loaded from Google Fonts.
+- `public/mercury.css` is the layout and the type. The page is set in Mona Sans.
 - `public/mercury.js` draws the liquid metal: one WebGL2 fragment shader on a canvas that stays behind the text.
+- `public/fonts` holds Mona Sans and Unbounded, Latin characters only, both under the SIL Open Font License.
 - `public/favicon.svg` is the icon.
 - `public/preview.jpg` is the picture shown when the link is shared.
 - `public/robots.txt` and `public/sitemap.xml` are for search engines, and `public/404.html` answers unknown addresses.
@@ -61,4 +62,4 @@ Vercel deploys `main` on every push. `vercel.json` sets the framework to none an
 
 The main copy is on Cloudflare Pages, uploaded by hand with `npx wrangler pages deploy public --project-name zainulwahaj --branch main`. The canonical link, `robots.txt` and `sitemap.xml` all name that address, so they have to change together if the site moves to its own domain.
 
-Cloudflare reads the security headers from `public/_headers`; Vercel ignores that file. The policy there only allows the page's own scripts and Google Fonts, so anything new loaded from another site has to be added to it.
+Cloudflare reads the security and caching headers from `public/_headers`; Vercel ignores that file. The policy there only allows the page's own files, so anything new loaded from another site has to be added to it.

@@ -1,5 +1,7 @@
 /* Mercury. The page is black and the only ornament is the liquid metal drawn on
    the canvas behind the words. Type carries everything else. */
+@font-face { font-family: "Mona Sans"; src: url(./fonts/mona-sans-v4.woff2) format("woff2"); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
+@font-face { font-family: "Unbounded"; src: url(./fonts/unbounded-v12.woff2) format("woff2"); font-weight: 900; font-display: swap; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: #050506; }
 
