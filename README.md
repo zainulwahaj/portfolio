@@ -56,3 +56,7 @@ Add `?motion=full` or `?motion=calm` to the address to choose a profile by hand.
 ## Deploy
 
 Vercel deploys `main` on every push. `vercel.json` sets the framework to none and the output directory to `public`, so nothing is built.
+
+The main copy is on Cloudflare Pages, uploaded by hand with `npx wrangler pages deploy public --project-name zainulwahaj --branch main`.
+
+Cloudflare reads the security headers from `public/_headers`; Vercel ignores that file. The policy there only allows the page's own scripts and Google Fonts, so anything new loaded from another site has to be added to it.

@@ -1,0 +1,9 @@
+# Read by Cloudflare Pages. The hash allows the one inline script in index.html,
+# so it has to be updated if that script changes.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-uA+kREiB7899M/aJSlT/riLEjkXdM2m6TsJ5WqNilPI='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000
