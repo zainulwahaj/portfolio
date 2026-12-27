@@ -263,7 +263,7 @@ void main(){
     const aside = gl.getExtension('KHR_parallel_shader_compile');
     return new Promise((done, fail) => {
       const look = () => {
-        try { if (!aside || gl.getProgramParameter(p, aside.COMPLETION_STATUS_KHR)) done(made()); else setTimeout(look, 12); } catch (e) { fail(e); }
+        try { if (!aside || gl.isContextLost() || gl.getProgramParameter(p, aside.COMPLETION_STATUS_KHR)) done(made()); else setTimeout(look, 12); } catch (e) { fail(e); }
       };
       look();
     });
@@ -383,8 +383,14 @@ void main(){
       two = map.ok;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
-    const [paint, light, apart] = await Promise.all([two ? program(gl, VS, ROOM_FS) : null, program(gl, VS, lightFS(two)), two ? program(gl, VS, FIELD_FS) : null]);
+    // A graphics card that turns the shaders down, or drops the page's context while they are
+    // being made, leaves no metal to draw the name with: the page then shows it as plain text.
+    let made;
+    try {
+      made = await Promise.all([two ? program(gl, VS, ROOM_FS) : null, program(gl, VS, lightFS(two)), two ? program(gl, VS, FIELD_FS) : null]);
+    } catch { root.dataset.mxMode = 'plain'; return; }
     if (me !== gen) return;
+    const [paint, light, apart] = made;
     if (two) {
       // the room is painted once into its map
       gl.bindFramebuffer(gl.FRAMEBUFFER, map.fbo);
