@@ -4,9 +4,17 @@
 // joins whatever it touches. The canvas only ever draws the metal; every word
 // a reader needs is ordinary markup above it.
 (() => {
+  const TW = 1536, TH = 512, DROPS = 16;
+  // This file is also run as a worker. There it only does the arithmetic that turns a drawn word
+  // into its two soft fields, which is the slow part of starting up: about 1.8 s on a phone-speed
+  // processor. The page is then free to draw its text while the metal is prepared.
+  if (typeof document === 'undefined') {
+    self.onmessage = (e) => fields(e.data.ink, e.data.k, () => {}).then(({ f, span }) => self.postMessage({ id: e.data.id, f, span }, [f.buffer]));
+    return;
+  }
+  const HERE = document.currentScript && document.currentScript.src;
   // the stylesheet sets the chapter words as plain type until this says the metal is on its way
   document.documentElement.classList.add('mx-js');
-  const TW = 1536, TH = 512, DROPS = 16;
 
   const VS = `#version 300 es
 void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
@@ -174,10 +182,44 @@ void main(){
     }
   }
 
-  // A word as two soft fields: drawn once, then blurred a little for the rounded
-  // outline and a lot for how thick the metal stands inside it. It rests between
-  // steps, so the page keeps moving while a word is made.
+  // A drawn word as two soft fields: blurred a little for the rounded outline and a lot for how
+  // thick the metal stands inside it. `pause` lets whoever is running this rest between steps.
+  async function fields(ink, k, pause) {
+    const edge = new Float32Array(TW * TH), dome = new Float32Array(TW * TH);
+    for (let i = 0; i < edge.length; i++) edge[i] = dome[i] = ink[i] / 255;
+    for (let i = 0; i < 3; i++) {
+      await pause(); boxBlur(edge, TW, TH, Math.round(17 * k));
+      await pause(); boxBlur(dome, TW, TH, Math.round(34 * k));
+    }
+    await pause();
+    const f = new Float32Array(TW * TH * 2);
+    for (let i = 0; i < edge.length; i++) { f[i * 2] = edge[i]; f[i * 2 + 1] = dome[i]; }
+    // the rows that hold any metal, as shares of the height
+    let top = 0, foot = TH - 1;
+    const bare = (y) => { for (let i = y * TW, z = i + TW; i < z; i++) if (edge[i] > 0.02) return false; return true; };
+    while (top < foot && bare(top)) top++;
+    while (foot > top && bare(foot)) foot--;
+    return { f, span: [top / TH, (foot + 1) / TH] };
+  }
+
+  // The fields are made in a worker running this same file. If a worker cannot be had, they are
+  // made here instead, resting between steps so the page keeps moving.
   const rest = () => new Promise((done) => setTimeout(done, 0));
+  const waiting = new Map();
+  let helper = null, asked = 0;
+  function soften(ink, k) {
+    if (helper === null) {
+      try {
+        helper = new Worker(HERE);
+        helper.onmessage = (e) => { const done = waiting.get(e.data.id); waiting.delete(e.data.id); if (done) done(e.data); };
+        helper.onerror = () => { helper = false; for (const done of waiting.values()) done(null); waiting.clear(); };
+      } catch { helper = false; }
+    }
+    if (!helper) return null;
+    return new Promise((done) => { const id = ++asked; waiting.set(id, done); helper.postMessage({ id, ink, k }); });
+  }
+
+  // A word is drawn once on a small canvas; the worker does the rest.
   async function wordField(text) {
     const c = document.createElement('canvas');
     c.width = TW; c.height = TH;
@@ -191,23 +233,12 @@ void main(){
     x.font = `900 ${size}px ${face}`;
     const m2 = x.measureText(text);
     x.fillText(text, TW / 2, TH * 0.47 + (m2.actualBoundingBoxAscent - m2.actualBoundingBoxDescent) / 2);
-    const px = x.getImageData(0, 0, TW, TH).data, edge = new Float32Array(TW * TH), dome = new Float32Array(TW * TH);
-    for (let i = 0; i < edge.length; i++) edge[i] = dome[i] = px[i * 4] / 255;
+    const px = x.getImageData(0, 0, TW, TH).data, ink = new Uint8Array(TW * TH);
+    for (let i = 0; i < ink.length; i++) ink[i] = px[i * 4];
     // a longer word is set smaller, so it is softened less and stands lower, and keeps the same build
     const k = Math.max(0.5, Math.min(1, size / 350));
-    for (let i = 0; i < 3; i++) {
-      await rest(); boxBlur(edge, TW, TH, Math.round(17 * k));
-      await rest(); boxBlur(dome, TW, TH, Math.round(34 * k));
-    }
-    await rest();
-    const f = new Float32Array(TW * TH * 2);
-    for (let i = 0; i < edge.length; i++) { f[i * 2] = edge[i]; f[i * 2 + 1] = dome[i]; }
-    // the rows that hold any metal, as shares of the height
-    let top = 0, foot = TH - 1;
-    const bare = (y) => { for (let i = y * TW, z = i + TW; i < z; i++) if (edge[i] > 0.02) return false; return true; };
-    while (top < foot && bare(top)) top++;
-    while (foot > top && bare(foot)) foot--;
-    return { f, k, span: [top / TH, (foot + 1) / TH] };
+    const made = (await soften(ink, k)) || (await fields(ink, k, rest));
+    return { f: made.f, k, span: made.span };
   }
 
   function scrollerOf(el) {
@@ -217,18 +248,25 @@ void main(){
     }
     return null;
   }
+  // Compiling a shader takes about a quarter of a second. Asking how it went makes the page wait
+  // for it, so where the browser can compile in the background the page asks only whether it is
+  // done yet, and several programs are compiled side by side.
   function program(gl, vs, fs) {
-    const make = (type, src) => {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-      return s;
-    };
-    const p = gl.createProgram();
-    gl.attachShader(p, make(gl.VERTEX_SHADER, vs)); gl.attachShader(p, make(gl.FRAGMENT_SHADER, fs));
+    const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const v = make(gl.VERTEX_SHADER, vs), f = make(gl.FRAGMENT_SHADER, fs), p = gl.createProgram();
+    gl.attachShader(p, v); gl.attachShader(p, f);
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    return p;
+    const made = () => {
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || gl.getShaderInfoLog(f) || gl.getShaderInfoLog(v));
+      return p;
+    };
+    const aside = gl.getExtension('KHR_parallel_shader_compile');
+    return new Promise((done, fail) => {
+      const look = () => {
+        try { if (!aside || gl.isContextLost() || gl.getProgramParameter(p, aside.COMPLETION_STATUS_KHR)) done(made()); else setTimeout(look, 12); } catch (e) { fail(e); }
+      };
+      look();
+    });
   }
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   const smooth = (v) => { const x = clamp01(v); return x * x * (3 - 2 * x); };
@@ -339,21 +377,31 @@ void main(){
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
       return { tex, fbo, tw, th, ok: gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE };
     };
-    let two = !!gl.getExtension('EXT_color_buffer_float'), fieldMap = null;
+    let two = !!gl.getExtension('EXT_color_buffer_float'), fieldMap = null, map = null;
     if (two) {
-      const map = target(2, gl.RGBA16F, 2048, 1024, gl.LINEAR);
+      map = target(2, gl.RGBA16F, 2048, 1024, gl.LINEAR);
       two = map.ok;
-      if (two) {
-        const paint = program(gl, VS, ROOM_FS);
-        gl.useProgram(paint); gl.viewport(0, 0, map.tw, map.th);
-        gl.uniform2f(gl.getUniformLocation(paint, 'uSize'), map.tw, map.th);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        gl.deleteProgram(paint);
-      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
-    const light = program(gl, VS, lightFS(two)), lightAt = uniforms(light);
-    const field = two ? program(gl, VS, FIELD_FS) : light, fieldAt = two ? uniforms(field) : lightAt;
+    // A graphics card that turns the shaders down, or drops the page's context while they are
+    // being made, leaves no metal to draw the name with: the page then shows it as plain text.
+    let made;
+    try {
+      made = await Promise.all([two ? program(gl, VS, ROOM_FS) : null, program(gl, VS, lightFS(two)), two ? program(gl, VS, FIELD_FS) : null]);
+    } catch { root.dataset.mxMode = 'plain'; return; }
+    if (me !== gen) return;
+    const [paint, light, apart] = made;
+    if (two) {
+      // the room is painted once into its map
+      gl.bindFramebuffer(gl.FRAMEBUFFER, map.fbo);
+      gl.useProgram(paint); gl.viewport(0, 0, map.tw, map.th);
+      gl.uniform2f(gl.getUniformLocation(paint, 'uSize'), map.tw, map.th);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.deleteProgram(paint);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    const lightAt = uniforms(light);
+    const field = two ? apart : light, fieldAt = two ? uniforms(field) : lightAt;
     gl.useProgram(light);
     if (two) { gl.uniform1i(lightAt.uField, 1); gl.uniform1i(lightAt.uRoom, 2); }
     gl.useProgram(field);
@@ -370,11 +418,19 @@ void main(){
     const ready = wordEls.map(() => false), build = wordEls.map(() => 1), spans = wordEls.map(() => [0, 1]);
     let faceIn = document.fonts.check(face);
     let round = 0;
+    // A word's field is six megabytes of numbers. Sent to the graphics card in one go it holds a
+    // phone up for a tenth of a second, so a word that is not on show yet goes in strips with a
+    // rest between them. A word being cast again, because its typeface arrived, is on show and
+    // goes in one piece so that it is never seen half changed.
+    const STRIP = 128;
     const cast = async (i, mine) => {
       const { f, k, span } = await wordField(wordEls[i].dataset.mxWord || '');
-      if (me !== gen || mine !== round) return;
-      gl.activeTexture(gl.TEXTURE0);
-      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TW, TH, 1, gl.RG, gl.FLOAT, f);
+      for (let y = 0; y < TH; y += ready[i] ? TH : STRIP) {
+        if (y) await rest();
+        if (me !== gen || mine !== round) return;
+        gl.activeTexture(gl.TEXTURE0);
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, y, i, TW, ready[i] ? TH : Math.min(STRIP, TH - y), 1, gl.RG, gl.FLOAT, f, y * TW * 2);
+      }
       ready[i] = true; build[i] = k; spans[i] = span;
     };
     const castFrom = async (i, mine) => { for (; i < wordEls.length && me === gen && mine === round; i++) await cast(i, mine); };

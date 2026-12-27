@@ -1,7 +1,7 @@
 # Read by Cloudflare Pages. The hash allows the one inline script in index.html,
 # so it has to be updated if that script changes.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-uA+kREiB7899M/aJSlT/riLEjkXdM2m6TsJ5WqNilPI='; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-uA+kREiB7899M/aJSlT/riLEjkXdM2m6TsJ5WqNilPI='; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -10,6 +10,13 @@
 
 # The version is in each font's file name, so a new version gets a new address.
 /fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The page asks for its stylesheet and script with a mark of their content (?v=...), so a changed
+# file is asked for at a new address and these can be kept for good as well.
+/mercury.css
+  Cache-Control: public, max-age=31536000, immutable
+/mercury.js
   Cache-Control: public, max-age=31536000, immutable
 
 /preview.jpg

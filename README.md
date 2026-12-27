@@ -6,9 +6,9 @@ The source of my personal site, <https://zainulwahaj.pages.dev>. It is one stati
 
 - `public/index.html` holds all the content.
 - `public/mercury.css` is the layout and the type. The page is set in Mona Sans.
-- `public/mercury.js` draws the liquid metal: one WebGL2 fragment shader on a canvas that stays behind the text.
+- `public/mercury.js` draws the liquid metal: one WebGL2 fragment shader on a canvas that stays behind the text. The same file also runs as a worker, where it prepares each word's shape so the page can draw its text meanwhile.
 - `public/fonts` holds Mona Sans and Unbounded, Latin characters only, both under the SIL Open Font License.
-- `public/films` holds the short silent films shown beside some projects. Each has an MP4 at two sizes and a still. Every file has a hash of its content in its name.
+- `public/films` holds the short silent films shown beside some projects. Each has an MP4 and a still at two sizes. Every file has a hash of its content in its name.
 - `public/favicon.svg` is the icon.
 - `public/preview.jpg` is the picture shown when the link is shared.
 - `public/robots.txt` and `public/sitemap.xml` are for search engines, and `public/404.html` answers unknown addresses.
@@ -70,4 +70,4 @@ The site is on Cloudflare Pages, uploaded by hand with `npx wrangler pages deplo
 
 The old address, <https://portfolio-orpin-eight-48.vercel.app>, still deploys from `main` and redirects every path here.
 
-Cloudflare reads the security and caching headers from `public/_headers`. The policy there only allows the page's own files, so anything new loaded from another site has to be added to it.
+Cloudflare reads the security and caching headers from `public/_headers`. `index.html` asks for the stylesheet and the script with a mark of their content (`?v=...`), which is what lets `_headers` tell browsers to keep them for a year: after changing either file, put the first ten characters of its SHA-256 in that mark. The policy there only allows the page's own files, so anything new loaded from another site has to be added to it.
