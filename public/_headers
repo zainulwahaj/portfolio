@@ -19,6 +19,6 @@
 /films/*
   Cache-Control: public, max-age=2592000
 
-# An older résumé, kept so existing links work but left out of search results.
+# The résumé, left out of search results: the page is what should be found.
 /Zain_ul_Wahaj_Resume.*
   X-Robots-Tag: noindex
