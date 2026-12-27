@@ -12,6 +12,13 @@
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The page asks for its stylesheet and script with a mark of their content (?v=...), so a changed
+# file is asked for at a new address and these can be kept for good as well.
+/mercury.css
+  Cache-Control: public, max-age=31536000, immutable
+/mercury.js
+  Cache-Control: public, max-age=31536000, immutable
+
 /preview.jpg
   Cache-Control: public, max-age=86400
 

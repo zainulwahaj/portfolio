@@ -70,4 +70,4 @@ The site is on Cloudflare Pages, uploaded by hand with `npx wrangler pages deplo
 
 The old address, <https://portfolio-orpin-eight-48.vercel.app>, still deploys from `main` and redirects every path here.
 
-Cloudflare reads the security and caching headers from `public/_headers`. The policy there only allows the page's own files, so anything new loaded from another site has to be added to it.
+Cloudflare reads the security and caching headers from `public/_headers`. `index.html` asks for the stylesheet and the script with a mark of their content (`?v=...`), which is what lets `_headers` tell browsers to keep them for a year: after changing either file, put the first ten characters of its SHA-256 in that mark. The policy there only allows the page's own files, so anything new loaded from another site has to be added to it.
