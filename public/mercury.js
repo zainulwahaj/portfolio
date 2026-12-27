@@ -248,18 +248,25 @@ void main(){
     }
     return null;
   }
+  // Compiling a shader takes about a quarter of a second. Asking how it went makes the page wait
+  // for it, so where the browser can compile in the background the page asks only whether it is
+  // done yet, and several programs are compiled side by side.
   function program(gl, vs, fs) {
-    const make = (type, src) => {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-      return s;
-    };
-    const p = gl.createProgram();
-    gl.attachShader(p, make(gl.VERTEX_SHADER, vs)); gl.attachShader(p, make(gl.FRAGMENT_SHADER, fs));
+    const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const v = make(gl.VERTEX_SHADER, vs), f = make(gl.FRAGMENT_SHADER, fs), p = gl.createProgram();
+    gl.attachShader(p, v); gl.attachShader(p, f);
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    return p;
+    const made = () => {
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || gl.getShaderInfoLog(f) || gl.getShaderInfoLog(v));
+      return p;
+    };
+    const aside = gl.getExtension('KHR_parallel_shader_compile');
+    return new Promise((done, fail) => {
+      const look = () => {
+        try { if (!aside || gl.getProgramParameter(p, aside.COMPLETION_STATUS_KHR)) done(made()); else setTimeout(look, 12); } catch (e) { fail(e); }
+      };
+      look();
+    });
   }
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   const smooth = (v) => { const x = clamp01(v); return x * x * (3 - 2 * x); };
@@ -370,21 +377,25 @@ void main(){
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
       return { tex, fbo, tw, th, ok: gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE };
     };
-    let two = !!gl.getExtension('EXT_color_buffer_float'), fieldMap = null;
+    let two = !!gl.getExtension('EXT_color_buffer_float'), fieldMap = null, map = null;
     if (two) {
-      const map = target(2, gl.RGBA16F, 2048, 1024, gl.LINEAR);
+      map = target(2, gl.RGBA16F, 2048, 1024, gl.LINEAR);
       two = map.ok;
-      if (two) {
-        const paint = program(gl, VS, ROOM_FS);
-        gl.useProgram(paint); gl.viewport(0, 0, map.tw, map.th);
-        gl.uniform2f(gl.getUniformLocation(paint, 'uSize'), map.tw, map.th);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        gl.deleteProgram(paint);
-      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
-    const light = program(gl, VS, lightFS(two)), lightAt = uniforms(light);
-    const field = two ? program(gl, VS, FIELD_FS) : light, fieldAt = two ? uniforms(field) : lightAt;
+    const [paint, light, apart] = await Promise.all([two ? program(gl, VS, ROOM_FS) : null, program(gl, VS, lightFS(two)), two ? program(gl, VS, FIELD_FS) : null]);
+    if (me !== gen) return;
+    if (two) {
+      // the room is painted once into its map
+      gl.bindFramebuffer(gl.FRAMEBUFFER, map.fbo);
+      gl.useProgram(paint); gl.viewport(0, 0, map.tw, map.th);
+      gl.uniform2f(gl.getUniformLocation(paint, 'uSize'), map.tw, map.th);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.deleteProgram(paint);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    const lightAt = uniforms(light);
+    const field = two ? apart : light, fieldAt = two ? uniforms(field) : lightAt;
     gl.useProgram(light);
     if (two) { gl.uniform1i(lightAt.uField, 1); gl.uniform1i(lightAt.uRoom, 2); }
     gl.useProgram(field);
