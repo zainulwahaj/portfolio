@@ -180,8 +180,8 @@ html:not(.mx-js) .mx-word, .mx[data-mx-mode="plain"] .mx-word {
 .mx[data-mx-anim] [data-mx-in="2"] { transition-delay: 0.09s; }
 .mx[data-mx-anim] [data-mx-in="3"] { transition-delay: 0.18s; }
 .mx[data-mx-anim] [data-mx-in="4"] { transition-delay: 0.27s; }
-.mx[data-mx-anim] .mx-hero [data-mx-in="1"] { transition-delay: 1.15s; }
-.mx[data-mx-anim] .mx-hero [data-mx-in="2"] { transition-delay: 1.35s; }
+.mx[data-mx-anim] .mx-hero [data-mx-in="1"] { transition-delay: 0.15s; }
+.mx[data-mx-anim] .mx-hero [data-mx-in="2"] { transition-delay: 0.35s; }
 .mx[data-mx-anim] .mx-bar { animation: mx-bar 1s var(--ease) 0.5s backwards; }
 @keyframes mx-bar { from { opacity: 0; transform: translateY(-12px); } }
 
