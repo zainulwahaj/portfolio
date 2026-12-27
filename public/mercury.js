@@ -242,7 +242,7 @@ void main(){
     // motion=calm in the address, or data-mx-profile on the root, settles it by hand.
     const asked = new URLSearchParams(window.location.search).get('motion') || root.dataset.mxProfile || '';
     const less = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let calm = false;
+    let calm = false, playing = true;
     const settle = () => {
       calm = asked === 'calm' || (asked !== 'full' && less.matches);
       if (calm) root.dataset.mxCalm = '1'; else delete root.dataset.mxCalm;
@@ -260,6 +260,41 @@ void main(){
       for (const el of root.querySelectorAll('[data-mx-in]:not([data-mx-seen])')) if (!watched.has(el)) { watched.add(el); io.observe(el); }
     };
     watch();
+
+    // The short films beside the projects play only while they are on screen and the page is in front.
+    // They stay still for a visitor who asked for less motion or paused the page, unless that visitor
+    // presses Play on one.
+    const films = [...root.querySelectorAll('video[data-mx-film]')];
+    const onScreen = new WeakSet(), stopped = new WeakSet(), started = new WeakSet();
+    const runFilms = () => {
+      for (const v of films) {
+        const wanted = !document.hidden && onScreen.has(v) && !stopped.has(v) && (started.has(v) || (playing && !calm));
+        if (wanted && v.paused) v.play().catch(() => {});
+        if (!wanted && !v.paused) v.pause();
+      }
+    };
+    const filmSpy = new IntersectionObserver((list) => {
+      for (const it of list) if (it.intersectionRatio >= 0.5) onScreen.add(it.target); else onScreen.delete(it.target);
+      runFilms();
+    }, { threshold: [0, 0.5, 1] });
+    for (const v of films) {
+      const button = v.parentElement.querySelector('[data-mx-film-toggle]');
+      // the label says what a press will do and which film it is for; a still film keeps its button in view
+      const show = () => {
+        const word = v.paused ? 'Play' : 'Pause';
+        button.textContent = word;
+        button.setAttribute('aria-label', `${word} the ${button.dataset.mxFilmToggle} film`);
+        button.toggleAttribute('data-mx-still', v.paused);
+      };
+      v.removeAttribute('controls');
+      v.addEventListener('play', show);
+      v.addEventListener('pause', show);
+      show();
+      filmSpy.observe(v);
+    }
+    less.addEventListener('change', runFilms);
+    // a browser may stop a film in a tab that is not in front and leave it stopped
+    document.addEventListener('visibilitychange', runFilms);
 
     // The index at the side of a chapter marks the project being read.
     const spy = new IntersectionObserver((list) => {
@@ -376,7 +411,6 @@ void main(){
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown, { passive: true });
 
-    let playing = true;
     const onClick = (e) => {
       const el = e.target instanceof Element ? e.target : null;
       if (!el || !root.contains(el)) return;
@@ -385,6 +419,16 @@ void main(){
         playing = !playing;
         motion.setAttribute('aria-pressed', String(!playing));
         motion.textContent = playing ? 'Pause motion' : 'Play motion';
+        // pausing the page stops every film, also one that was started by hand
+        if (!playing) for (const v of films) started.delete(v);
+        runFilms();
+        return;
+      }
+      const toggle = el.closest('[data-mx-film-toggle]');
+      if (toggle) {
+        const v = toggle.parentElement.querySelector('video');
+        if (v.paused) { stopped.delete(v); started.add(v); } else { started.delete(v); stopped.add(v); }
+        runFilms();
         return;
       }
       const link = el.closest('a[href^="#"]');
@@ -406,7 +450,9 @@ void main(){
       document.removeEventListener('click', onClick);
       less.removeEventListener('change', settle);
       if (document.fonts.removeEventListener) document.fonts.removeEventListener('loadingdone', onFonts);
-      io.disconnect(); spy.disconnect();
+      less.removeEventListener('change', runFilms);
+      document.removeEventListener('visibilitychange', runFilms);
+      io.disconnect(); spy.disconnect(); filmSpy.disconnect();
     };
 
     const sats = Array.from({ length: 5 }, () => ({ x: 0, y: 0, r: 0, set: false }));
