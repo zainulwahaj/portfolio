@@ -7,3 +7,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=31536000
+
+# An older résumé, kept so existing links work but left out of search results.
+/Zain_ul_Wahaj_Resume.*
+  X-Robots-Tag: noindex
