@@ -3,6 +3,7 @@
   "framework": null,
   "outputDirectory": "public",
   "redirects": [
+    { "source": "/", "destination": "https://zainulwahaj.pages.dev/", "permanent": true },
     { "source": "/:path*", "destination": "https://zainulwahaj.pages.dev/:path*", "permanent": true }
   ]
 }
