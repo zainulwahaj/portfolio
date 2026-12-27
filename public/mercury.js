@@ -11,20 +11,24 @@
   const VS = `#version 300 es
 void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
 
-  const FS = `#version 300 es
+  // The metal is drawn in two passes. The first works out how much metal is at each pixel and how thick it stands;
+  // the second lights it, reading its neighbours from the first instead of working them out again. The room it
+  // mirrors never changes, so that is painted once into a map.
+  const HEAD = `#version 300 es
 precision highp float;
 precision highp sampler2DArray;
+const float PI = 3.14159265;
+float hash(float n){ return fract(sin(n) * 43758.5453); }
+`;
+
+  const FIELD = `
 uniform sampler2DArray uWords;
 uniform vec2 uRes;
 uniform float uTime, uPx, uUnit, uTop;
 uniform vec4 uBox[2];
 uniform vec4 uWord[2];   // layer, how far gathered, how far run, build
 uniform vec3 uDrop[${DROPS}];
-uniform vec2 uLook;
-out vec4 o;
-const float PI = 3.14159265;
-
-float hash(float n){ return fract(sin(n) * 43758.5453); }
+uniform int uDrops;
 float vnoise(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(i), hash(i + 1.0), f); }
 
 // One word. x: how much metal there is here (above one half is inside the liquid).
@@ -45,11 +49,12 @@ vec2 word(vec4 b, vec4 w, vec2 p){
 
 vec2 field(vec2 p){
   vec2 f = word(uBox[0], uWord[0], p) + word(uBox[1], uWord[1], p);
-  for (int i = 0; i < ${DROPS}; i++) {
+  for (int i = 0; i < uDrops; i++) {
     vec3 d = uDrop[i];
-    if (d.z > 0.5) {
-      vec2 v = p - d.xy;
-      float e = exp(-dot(v, v) / (d.z * d.z));
+    vec2 v = p - d.xy;
+    float q = dot(v, v) / (d.z * d.z);
+    if (q < 12.0) {
+      float e = exp(-q);
       // a small drop stands lower than a large one
       f += vec2(e, e * 0.55 * clamp(d.z / (uUnit * 0.05), 0.2, 2.0));
     }
@@ -58,7 +63,13 @@ vec2 field(vec2 p){
   f *= smoothstep(uTop * 0.3, uTop, p.y);
   return vec2(f.x, min(f.y, 2.4));
 }
+`;
 
+  const FIELD_FS = `${HEAD}${FIELD}
+out vec2 o;
+void main(){ o = field(vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y)); }`;
+
+  const ROOM = `
 float rise(vec2 f){
   float x = clamp((f.x - 0.5) / 0.5, 0.0, 1.0);
   return sqrt(1.0 - (1.0 - x) * (1.0 - x)) * (0.3 + 0.7 * f.y);
@@ -71,10 +82,8 @@ float pane(vec2 p, vec2 c, vec2 h, float s){ vec2 d = abs(p - c) - h; return smo
 // horizon, then a pale stage. A long box of light hangs overhead, two strips
 // stand at the sides, two more behind the metal put a rim on every edge, three
 // small lamps make the glints, and one light keeps walking round.
-vec3 env(vec3 r){
-  float lon = atan(r.x, r.z) + uLook.x, lat = asin(clamp(r.y, -1.0, 1.0)) + uLook.y + 0.10;
-  lon = mod(lon + PI, 2.0 * PI) - PI;
-  vec2 s = vec2(lon, lat);
+vec3 room(vec2 s){
+  float lon = s.x, lat = s.y;
   float front = smoothstep(2.35, 1.0, abs(lon));
   vec3 c = vec3(0.005, 0.006, 0.009);
   vec3 wall = mix(vec3(1.0, 0.985, 0.955), vec3(0.08, 0.14, 0.27), smoothstep(0.0, 0.7, lat)) * (1.0 - 0.9 * smoothstep(0.75, 1.3, lat));
@@ -90,21 +99,48 @@ vec3 env(vec3 r){
   c += vec3(7.0) * smoothstep(0.03, 0.0, length(s - vec2(-0.55, 0.62)));
   c += vec3(6.0) * smoothstep(0.022, 0.0, length(s - vec2(0.95, 0.48)));
   c += vec3(5.0) * smoothstep(0.02, 0.0, length(s - vec2(0.1, -0.62)));
-  float walk = mod(lon - uTime * 0.2 + PI, 2.0 * PI) - PI;
-  c += vec3(1.6) * smoothstep(0.06, 0.0, abs(walk)) * smoothstep(1.1, 0.7, abs(lat - 0.45));
   return c;
+}
+const float LAT = 2.2;   // the map runs this far up and down, past the poles, because the room can tilt
+`;
+
+  const ROOM_FS = `${HEAD}${ROOM}
+uniform vec2 uSize;
+out vec4 o;
+void main(){ vec2 u = gl_FragCoord.xy / uSize * 2.0 - 1.0; o = vec4(room(u * vec2(PI, LAT)), 1.0); }`;
+
+  // two: read the first pass and the map. Otherwise, for a machine that cannot draw into float textures, work
+  // everything out on the spot.
+  const lightFS = (two) => `${HEAD}${two ? `
+uniform highp sampler2D uField, uRoom;
+uniform vec2 uRes;
+uniform float uTime, uPx, uUnit;
+vec2 at(vec2 p){ return texelFetch(uField, clamp(ivec2(p.x, uRes.y - p.y), ivec2(0), ivec2(uRes) - 1), 0).rg; }
+` : `${FIELD}
+vec2 at(vec2 p){ return field(p); }
+`}${ROOM}
+uniform vec2 uLook;
+out vec4 o;
+
+vec3 env(vec3 r){
+  vec2 s = vec2(atan(r.x, r.z) + uLook.x, asin(clamp(r.y, -1.0, 1.0)) + uLook.y + 0.10);
+  s.x = mod(s.x + PI, 2.0 * PI) - PI;
+  vec3 c = ${two ? 'textureLod(uRoom, s / vec2(PI, LAT) * 0.5 + 0.5, 0.0).rgb' : 'room(s)'};
+  float walk = mod(s.x - uTime * 0.2 + PI, 2.0 * PI) - PI;
+  return c + vec3(1.6) * smoothstep(0.06, 0.0, abs(walk)) * smoothstep(1.1, 0.7, abs(s.y - 0.45));
 }
 
 void main(){
   vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
-  float f = field(p).x;
+  float f = at(p).x;
   float fw = fwidth(f);
   vec3 bg = vec3(0.00017, 0.00017, 0.00021);
   vec3 col = bg;
-  if (f > 0.3) {
-    float e = 1.5 * uPx;
-    float hx = rise(field(p + vec2(e, 0.0))) - rise(field(p - vec2(e, 0.0)));
-    float hy = rise(field(p + vec2(0.0, e))) - rise(field(p - vec2(0.0, e)));
+  float edge = max(fw * 0.9, 0.002);
+  if (f > 0.5 - edge) {
+    float e = max(1.0, floor(1.5 * uPx + 0.5));
+    float hx = rise(at(p + vec2(e, 0.0))) - rise(at(p - vec2(e, 0.0)));
+    float hy = rise(at(p + vec2(0.0, e))) - rise(at(p - vec2(0.0, e)));
     float S = uUnit * 0.046 / (2.0 * e);
     vec3 n = normalize(vec3(-hx * S, hy * S, 1.0));
     // the surface is never quite still
@@ -113,7 +149,6 @@ void main(){
     // each colour leaves the metal at a slightly different angle, which puts a thin fringe on every hard edge of light
     vec3 d = vec3(n.xy, 0.0) * 0.05;
     vec3 m = vec3(env(reflect(v, normalize(n + d))).r, env(reflect(v, n)).g, env(reflect(v, normalize(n - d))).b);
-    float edge = max(fw * 0.9, 0.002);
     col = mix(bg, m, smoothstep(0.5 - edge, 0.5 + edge, f));
   }
   col = pow(min(col, vec3(1.0)), vec3(1.0 / 2.2));
@@ -129,16 +164,20 @@ void main(){
       for (let i = -r; i <= r; i++) s += f[o + Math.min(W - 1, Math.max(0, i))];
       for (let x = 0; x < W; x++) { t[o + x] = s / n; s += f[o + Math.min(W - 1, x + r + 1)] - f[o + Math.max(0, x - r)]; }
     }
-    for (let x = 0; x < W; x++) {
-      let s = 0;
-      for (let i = -r; i <= r; i++) s += t[Math.min(H - 1, Math.max(0, i)) * W + x];
-      for (let y = 0; y < H; y++) { f[y * W + x] = s / n; s += t[Math.min(H - 1, y + r + 1) * W + x] - t[Math.max(0, y - r) * W + x]; }
+    // down the columns a row at a time, which reads memory in order
+    const sum = new Float64Array(W);
+    for (let i = -r; i <= r; i++) { const o = Math.min(H - 1, Math.max(0, i)) * W; for (let x = 0; x < W; x++) sum[x] += t[o + x]; }
+    for (let y = 0; y < H; y++) {
+      const o = y * W, a = Math.min(H - 1, y + r + 1) * W, b = Math.max(0, y - r) * W;
+      for (let x = 0; x < W; x++) { f[o + x] = sum[x] / n; sum[x] += t[a + x] - t[b + x]; }
     }
   }
 
   // A word as two soft fields: drawn once, then blurred a little for the rounded
-  // outline and a lot for how thick the metal stands inside it.
-  function wordField(text) {
+  // outline and a lot for how thick the metal stands inside it. It rests between
+  // steps, so the page keeps moving while a word is made.
+  const rest = () => new Promise((done) => setTimeout(done, 0));
+  async function wordField(text) {
     const c = document.createElement('canvas');
     c.width = TW; c.height = TH;
     const x = c.getContext('2d', { willReadFrequently: true });
@@ -155,7 +194,11 @@ void main(){
     for (let i = 0; i < edge.length; i++) edge[i] = dome[i] = px[i * 4] / 255;
     // a longer word is set smaller, so it is softened less and stands lower, and keeps the same build
     const k = Math.max(0.5, Math.min(1, size / 350));
-    for (let i = 0; i < 3; i++) { boxBlur(edge, TW, TH, Math.round(17 * k)); boxBlur(dome, TW, TH, Math.round(34 * k)); }
+    for (let i = 0; i < 3; i++) {
+      await rest(); boxBlur(edge, TW, TH, Math.round(17 * k));
+      await rest(); boxBlur(dome, TW, TH, Math.round(34 * k));
+    }
+    await rest();
     const f = new Float32Array(TW * TH * 2);
     for (let i = 0; i < edge.length; i++) { f[i * 2] = edge[i]; f[i * 2 + 1] = dome[i]; }
     return { f, k };
@@ -233,27 +276,64 @@ void main(){
     try { await Promise.race([document.fonts.load(face), new Promise((r) => setTimeout(r, 2500))]); } catch { /* the fallback face still makes letters */ }
     if (me !== gen) return;
 
-    const prog = program(gl, VS, FS), loc = (n) => gl.getUniformLocation(prog, n);
-    gl.useProgram(prog);
+    const uniforms = (p) => {
+      const at = {};
+      for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); at[n] = gl.getUniformLocation(p, n); }
+      return at;
+    };
+    const target = (unit, format, tw, th, filter) => {
+      const tex = gl.createTexture(), fbo = gl.createFramebuffer();
+      gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, format, tw, th);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      return { tex, fbo, tw, th, ok: gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE };
+    };
+    let two = !!gl.getExtension('EXT_color_buffer_float'), fieldMap = null;
+    if (two) {
+      const map = target(2, gl.RGBA16F, 2048, 1024, gl.LINEAR);
+      two = map.ok;
+      if (two) {
+        const paint = program(gl, VS, ROOM_FS);
+        gl.useProgram(paint); gl.viewport(0, 0, map.tw, map.th);
+        gl.uniform2f(gl.getUniformLocation(paint, 'uSize'), map.tw, map.th);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.deleteProgram(paint);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    const light = program(gl, VS, lightFS(two)), lightAt = uniforms(light);
+    const field = two ? program(gl, VS, FIELD_FS) : light, fieldAt = two ? uniforms(field) : lightAt;
+    gl.useProgram(light);
+    if (two) { gl.uniform1i(lightAt.uField, 1); gl.uniform1i(lightAt.uRoom, 2); }
+    gl.useProgram(field);
+    gl.uniform1i(fieldAt.uWords, 0);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture());
     gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RG16F, TW, TH, Math.max(1, wordEls.length), 0, gl.RG, gl.FLOAT, null);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.uniform1i(loc('uWords'), 0);
     // The first word is needed at once; the others are made in the gaps so the page opens quickly.
     const ready = wordEls.map(() => false), build = wordEls.map(() => 1);
     let faceIn = document.fonts.check(face);
-    const cast = (i) => {
-      const { f, k } = wordField(wordEls[i].dataset.mxWord || '');
+    let round = 0;
+    const cast = async (i, mine) => {
+      const { f, k } = await wordField(wordEls[i].dataset.mxWord || '');
+      if (me !== gen || mine !== round) return;
+      gl.activeTexture(gl.TEXTURE0);
       gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TW, TH, 1, gl.RG, gl.FLOAT, f);
       ready[i] = true; build[i] = k;
     };
-    const castFrom = (i) => { if (me === gen && i < wordEls.length) { cast(i); setTimeout(() => castFrom(i + 1), 50); } };
-    if (wordEls.length) cast(0);
-    setTimeout(() => castFrom(1), 350);
-    const onFonts = () => { if (!faceIn && document.fonts.check(face)) { faceIn = true; castFrom(0); } };
+    const castFrom = async (i, mine) => { for (; i < wordEls.length && me === gen && mine === round; i++) await cast(i, mine); };
+    if (wordEls.length) await cast(0, round);
+    if (me !== gen) return;
+    setTimeout(() => castFrom(1, round), 350);
+    const onFonts = () => { if (!faceIn && document.fonts.check(face)) { faceIn = true; castFrom(0, ++round); } };
     if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', onFonts);
 
     let w = 0, vh = 0, px = 1, quality = 1;
@@ -439,17 +519,50 @@ void main(){
       ptr.ly += ((live ? (ptr.y / vh - 0.5) * 0.4 * turn : 0) - ptr.ly) * ease;
       const drift = lead ? (lead.c - 0.42) * 0.55 : 0;
 
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform2f(loc('uRes'), canvas.width, canvas.height);
-      gl.uniform1f(loc('uTime'), t);
-      gl.uniform1f(loc('uPx'), px);
-      gl.uniform1f(loc('uUnit'), w * px);
-      gl.uniform1f(loc('uTop'), 84 * px);
-      gl.uniform4fv(loc('uBox'), boxes);
-      gl.uniform4fv(loc('uWord'), state);
-      gl.uniform3fv(loc('uDrop'), drops);
-      gl.uniform2f(loc('uLook'), ptr.lx + 0.22 * Math.sin(t * 0.21), ptr.ly + 0.06 * Math.sin(t * 0.17) + drift);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // only the part of the canvas that can hold metal is drawn; the rest is the page's own black
+      const W = canvas.width, H = canvas.height;
+      let x0 = W, y0 = H, x1 = 0, y1 = 0;
+      const cover = (l, u, r, d) => { x0 = Math.min(x0, l); y0 = Math.min(y0, u); x1 = Math.max(x1, r); y1 = Math.max(y1, d); };
+      // a word that is running off reaches below its box
+      for (let k = 0; k < 8; k += 4) if (boxes[k + 2]) cover(boxes[k] - boxes[k + 2] * 0.01, boxes[k + 1] - boxes[k + 3] * 0.02, boxes[k] + boxes[k + 2] * 1.01, boxes[k + 1] + boxes[k + 3] * (1.02 + state[k + 2]));
+      for (let k = 0; k < n; k++) { const r = drops[k * 3 + 2] * 2.6; cover(drops[k * 3] - r, drops[k * 3 + 1] - r, drops[k * 3] + r, drops[k * 3 + 1] + r); }
+      x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1));
+
+      gl.viewport(0, 0, W, H);
+      gl.scissor(0, 0, W, H);
+      gl.clearColor(5 / 255, 5 / 255, 6 / 255, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (x1 > x0 && y1 > y0) {
+        gl.useProgram(field);
+        gl.uniform2f(fieldAt.uRes, W, H);
+        gl.uniform1f(fieldAt.uTime, t);
+        gl.uniform1f(fieldAt.uUnit, w * px);
+        gl.uniform1f(fieldAt.uTop, 84 * px);
+        gl.uniform4fv(fieldAt.uBox, boxes);
+        gl.uniform4fv(fieldAt.uWord, state);
+        gl.uniform3fv(fieldAt.uDrop, drops);
+        gl.uniform1i(fieldAt.uDrops, n);
+        if (two) {
+          if (!fieldMap || fieldMap.tw !== W || fieldMap.th !== H) {
+            if (fieldMap) { gl.deleteFramebuffer(fieldMap.fbo); gl.deleteTexture(fieldMap.tex); }
+            fieldMap = target(1, gl.RG32F, W, H, gl.NEAREST);
+          }
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fieldMap.fbo);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.scissor(x0, H - y1, x1 - x0, y1 - y0);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.useProgram(light);
+          gl.uniform2f(lightAt.uRes, W, H);
+          gl.uniform1f(lightAt.uTime, t);
+          gl.uniform1f(lightAt.uUnit, w * px);
+        }
+        gl.uniform1f(lightAt.uPx, px);
+        gl.uniform2f(lightAt.uLook, ptr.lx + 0.22 * Math.sin(t * 0.21), ptr.ly + 0.06 * Math.sin(t * 0.17) + drift);
+        gl.scissor(x0, H - y1, x1 - x0, y1 - y0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
       shown = n;
     }
     const tick = (now) => step(now, true);
