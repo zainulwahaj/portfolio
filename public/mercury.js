@@ -18,7 +18,7 @@ uniform sampler2DArray uWords;
 uniform vec2 uRes;
 uniform float uTime, uPx, uUnit, uTop;
 uniform vec4 uBox[2];
-uniform vec4 uWord[2];
+uniform vec4 uWord[2];   // layer, how far gathered, how far run, build
 uniform vec3 uDrop[${DROPS}];
 uniform vec2 uLook;
 out vec4 o;
@@ -30,7 +30,7 @@ float vnoise(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 
 // One word. x: how much metal there is here (above one half is inside the liquid).
 // y: how thick it stands, so a stroke is domed from edge to edge.
 vec2 word(vec4 b, vec4 w, vec2 p){
-  if (w.w < 0.5) return vec2(0.0);
+  if (w.w < 0.25) return vec2(0.0);
   vec2 q = (p - b.xy) / b.zw;
   q.x += 0.0030 * sin(q.y * 8.0 + uTime * 0.9 + w.x) + 0.0018 * sin(q.y * 17.0 - uTime * 1.3);
   q.y += 0.008 * sin(q.x * 9.0 + uTime * 0.7 + w.x * 2.0);
@@ -40,7 +40,7 @@ vec2 word(vec4 b, vec4 w, vec2 p){
   vec2 v = texture(uWords, vec3(q, floor(w.x + 0.5))).rg;
   // gathering: at first only the thickest places hold metal, as beads; then the strokes join up and fill
   float e = smoothstep(w.y - 0.10, w.y + 0.10, v.y);
-  return vec2(v.x * e, smoothstep(max(0.42, w.y - 0.04), 0.95, v.y) * e);
+  return vec2(v.x * e, smoothstep(max(0.42, w.y - 0.04), 0.95, v.y) * e * w.w);
 }
 
 vec2 field(vec2 p){
@@ -153,10 +153,12 @@ void main(){
     x.fillText(text, TW / 2, TH * 0.47 + (m2.actualBoundingBoxAscent - m2.actualBoundingBoxDescent) / 2);
     const px = x.getImageData(0, 0, TW, TH).data, edge = new Float32Array(TW * TH), dome = new Float32Array(TW * TH);
     for (let i = 0; i < edge.length; i++) edge[i] = dome[i] = px[i * 4] / 255;
-    for (let i = 0; i < 3; i++) { boxBlur(edge, TW, TH, 17); boxBlur(dome, TW, TH, 34); }
+    // a longer word is set smaller, so it is softened less and stands lower, and keeps the same build
+    const k = Math.max(0.5, Math.min(1, size / 350));
+    for (let i = 0; i < 3; i++) { boxBlur(edge, TW, TH, Math.round(17 * k)); boxBlur(dome, TW, TH, Math.round(34 * k)); }
     const f = new Float32Array(TW * TH * 2);
     for (let i = 0; i < edge.length; i++) { f[i * 2] = edge[i]; f[i * 2 + 1] = dome[i]; }
-    return f;
+    return { f, k };
   }
 
   function scrollerOf(el) {
@@ -210,6 +212,19 @@ void main(){
     };
     watch();
 
+    // The index at the side of a chapter marks the project being read.
+    const spy = new IntersectionObserver((list) => {
+      for (const it of list) {
+        if (!it.isIntersecting) continue;
+        const book = it.target.closest('[data-mx-book]');
+        if (!book) continue;
+        for (const a of book.querySelectorAll('[data-mx-jump]')) {
+          if (a.dataset.mxJump === it.target.dataset.mxId) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+        }
+      }
+    }, { rootMargin: '-35% 0px -60% 0px' });
+    for (const el of root.querySelectorAll('[data-mx-case]')) spy.observe(el);
+
     const canvas = root.querySelector('[data-mx-canvas]');
     const gl = canvas && canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
     if (!gl) { root.dataset.mxMode = 'plain'; return; }
@@ -228,9 +243,13 @@ void main(){
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.uniform1i(loc('uWords'), 0);
     // The first word is needed at once; the others are made in the gaps so the page opens quickly.
-    const ready = wordEls.map(() => false);
+    const ready = wordEls.map(() => false), build = wordEls.map(() => 1);
     let faceIn = document.fonts.check(face);
-    const cast = (i) => { gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TW, TH, 1, gl.RG, gl.FLOAT, wordField(wordEls[i].dataset.mxWord || '')); ready[i] = true; };
+    const cast = (i) => {
+      const { f, k } = wordField(wordEls[i].dataset.mxWord || '');
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TW, TH, 1, gl.RG, gl.FLOAT, f);
+      ready[i] = true; build[i] = k;
+    };
     const castFrom = (i) => { if (me === gen && i < wordEls.length) { cast(i); setTimeout(() => castFrom(i + 1), 50); } };
     if (wordEls.length) cast(0);
     setTimeout(() => castFrom(1), 350);
@@ -265,7 +284,7 @@ void main(){
       ptr.x = (e.clientX - c.left) * k; ptr.y = (e.clientY - c.top) * k; ptr.seen = performance.now();
       // over words that are being read the drop pulls in to a bead, so it never sits behind a sentence
       const el = e.target instanceof Element ? e.target : null;
-      ptr.quiet = !!(el && el.closest('p, a, button, h3, li, dl, code'));
+      ptr.quiet = !!(el && el.closest('p, a, button, h3, h4, li, dl, code'));
     };
     const onDown = (e) => { if (e.pointerType !== 'touch' && !calm) ptr.pulse = 1; };
     window.addEventListener('pointermove', onMove, { passive: true });
@@ -288,7 +307,9 @@ void main(){
       if (!to) return;
       e.preventDefault();
       const frame = scrollerOf(root);
-      const top = to.getBoundingClientRect().top + (frame ? frame.scrollTop - frame.getBoundingClientRect().top : window.scrollY);
+      // a project stops clear of the bar; a chapter starts at the very top
+      const clear = parseFloat(getComputedStyle(to).scrollMarginTop) || 0;
+      const top = to.getBoundingClientRect().top + (frame ? frame.scrollTop - frame.getBoundingClientRect().top : window.scrollY) - clear;
       (frame || window).scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
     };
     document.addEventListener('click', onClick);
@@ -299,7 +320,7 @@ void main(){
       document.removeEventListener('click', onClick);
       less.removeEventListener('change', settle);
       if (document.fonts.removeEventListener) document.fonts.removeEventListener('loadingdone', onFonts);
-      io.disconnect();
+      io.disconnect(); spy.disconnect();
     };
 
     const sats = Array.from({ length: 5 }, () => ({ x: 0, y: 0, r: 0, set: false }));
@@ -345,7 +366,7 @@ void main(){
       boxes.fill(0); state.fill(0);
       seen.slice(0, 2).forEach((s, k) => {
         boxes.set([s.r.x * px, s.r.y * px, s.r.w * px, s.r.h * px], k * 4);
-        state.set([s.i, 1.08 - 0.8 * s.g + 0.7 * s.x, 0.62 * s.x ** 1.4, 1], k * 4);
+        state.set([s.i, 1.08 - 0.8 * s.g + 0.7 * s.x, 0.62 * s.x ** 1.4, build[s.i]], k * 4);
       });
       const lead = seen[0] || null, focus = lead && lead.p > 0.02 ? lead : null;
 
@@ -361,7 +382,7 @@ void main(){
       if (live) { tx = ptr.x; ty = ptr.y; tr = ptr.quiet ? 9 : 46 * s + 16; }
       else if (focus) {
         tx = focus.r.x + focus.r.w * (0.5 + 0.34 * Math.sin(t * 0.43)); ty = focus.r.y + focus.r.h * (0.47 + 0.4 * Math.sin(t * 0.71 + 1));
-        tr = (50 * s + 3) * focus.p;
+        tr = (50 * s + 3) * focus.p * build[focus.i];
       }
       if (!ptr.placed) { ptr.bx = tx; ptr.by = ty; ptr.placed = true; }
       // the calmer profile follows without the bounce
@@ -380,7 +401,8 @@ void main(){
           const r = focus.r, a = k * 1.7;
           sx = r.x + r.w * 0.5 + Math.sin(t * (0.19 + 0.03 * k) + a) * r.w * (0.2 + 0.05 * k);
           sy = r.y + r.h * 0.47 + Math.sin(t * (0.27 + 0.021 * k) + a * 2.3) * r.h * (0.3 + 0.035 * k);
-          sr = ((22 + 9 * (k % 3)) * s + 2) * Math.min(1, focus.p * 1.6);
+          // beside a longer word, set smaller, the drops are smaller too, so they never swallow a letter
+          sr = ((22 + 9 * (k % 3)) * s + 2) * Math.min(1, focus.p * 1.6) * build[focus.i];
         } else if (live && !ptr.quiet && !calm) {
           const a = t * (0.9 + 0.23 * k) * (k % 2 ? 1 : -1) + k * 1.3, rad = 60 + 17 * k;
           sx = ptr.bx + Math.cos(a) * rad; sy = ptr.by + Math.sin(a) * rad * 0.8; sr = 6 + 2.5 * (k % 3);
@@ -393,20 +415,20 @@ void main(){
       });
 
       if (lead && !calm) {
-        const r = lead.r, far = Math.max(w, vh) * 0.75;
+        const r = lead.r, far = Math.max(w, vh) * 0.75, b = build[lead.i];
         // gathering: drops come in from all round and are taken up by the letters
         IN.forEach(([u, v], k) => {
           const g = clamp01((lead.g - 0.04 * k) / 0.7);
           if (g <= 0 || g >= 1) return;
           // the name is joined from every side; a chapter word, coming up the page, only from below, clear of what is being read above it
           const a = lead.i === 0 ? k * 2.4 + 0.7 : 0.35 + ((k * 0.61 + lead.i * 0.37) % 1) * 2.44, out = (1 - g) ** 3 * far;
-          put(r.x + r.w * u + Math.cos(a) * out, r.y + r.h * v + Math.sin(a) * out, ((24 + 7 * (k % 3)) * s + 2) * Math.sin(Math.PI * Math.min(1, g * 1.05)) ** 0.5);
+          put(r.x + r.w * u + Math.cos(a) * out, r.y + r.h * v + Math.sin(a) * out, ((24 + 7 * (k % 3)) * s + 2) * b * Math.sin(Math.PI * Math.min(1, g * 1.05)) ** 0.5);
         });
         // leaving: drops let go of the letters and fall
         OUT.forEach((u, k) => {
           const x = clamp01((lead.x - 0.08 * k) / 0.75);
           if (x <= 0 || x >= 1) return;
-          put(r.x + r.w * u + Math.sin(k * 3.1 + lead.i) * 12, r.y + r.h * 0.74 + x * x * vh * 0.55, ((18 + 6 * (k % 2)) * s + 2) * Math.sin(Math.PI * x) ** 0.6);
+          put(r.x + r.w * u + Math.sin(k * 3.1 + lead.i) * 12, r.y + r.h * 0.74 + x * x * vh * 0.55, ((18 + 6 * (k % 2)) * s + 2) * b * Math.sin(Math.PI * x) ** 0.6);
         });
       }
 

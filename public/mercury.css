@@ -14,7 +14,6 @@ body { margin: 0; background: #050506; }
   --s-lead: clamp(19px, calc(var(--w) * 0.0048 + 17px), 24px);
   --s-state: clamp(22px, calc(var(--w) * 0.0125 + 18px), 36px);
   --s-title: clamp(27px, calc(var(--w) * 0.03 + 16px), 60px);
-  --s-figure: clamp(40px, calc(var(--w) * 0.05 + 20px), 92px);
   position: relative; background: var(--bg); color: var(--ink);
   font-family: var(--f-text); font-size: var(--s-body); line-height: 1.5; font-variation-settings: var(--text-var);
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-wrap: break-word;
@@ -93,10 +92,6 @@ html:not(.mx-js) .mx-word, .mx[data-mx-mode="plain"] .mx-word {
 .mx-go.mx-down:hover svg { transform: translateY(3px); }
 .mx-actions { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
 
-.mx-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 26px; row-gap: 9px; font-size: var(--s-meta); line-height: 1.45; }
-.mx-facts dt { color: var(--mute); }
-.mx-facts dd { color: var(--ink); }
-
 /* a 12-column frame every section stands on */
 .mx-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); padding-left: var(--edge); padding-right: var(--edge); }
 .mx main > section, .mx-end { position: relative; z-index: 3; }
@@ -124,37 +119,37 @@ html:not(.mx-js) .mx-word, .mx[data-mx-mode="plain"] .mx-word {
 .mx-plate-foot .mx-statement { grid-column: 1 / span 8; }
 .mx-plate-foot .mx-note { grid-column: 10 / span 3; }
 
-/* work */
-.mx-entry { padding-top: calc(var(--vh) * 0.15); row-gap: 26px; }
-.mx-entry-head { grid-column: 1 / span 6; align-self: start; position: sticky; top: 118px; }
-.mx-entry-head .mx-lead { margin-top: 18px; max-width: 20em; }
-.mx-entry-body { grid-column: 8 / span 5; padding-top: 8px; }
-.mx-entry-body .mx-facts { margin-top: 30px; }
-.mx-entry:hover .mx-title, .mx-row:hover .mx-title { font-variation-settings: var(--title-hot); }
+/* A chapter's projects. An index of their names stays at the side while they
+   scroll past, and every project answers the same questions in the same order
+   (what it does, my part, what it is built with), so a reader learns the
+   pattern once. */
+.mx-book { padding-top: calc(var(--vh) * 0.13); align-items: start; row-gap: 40px; }
+.mx-book-index { grid-column: 1 / span 3; position: sticky; top: 118px; }
+.mx-book-index a { display: flex; align-items: center; gap: 12px; min-height: 44px; text-decoration: none; color: var(--mute); font-size: var(--s-lead); line-height: 1.2; letter-spacing: -0.012em; font-variation-settings: "wdth" 100, "wght" 520; transition: color 0.25s; }
+.mx-book-index a::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: currentColor; transform: scale(0); transition: transform 0.3s var(--ease); }
+.mx-book-index a:hover, .mx-book-index a[aria-current="true"] { color: var(--ink); }
+.mx-book-index a[aria-current="true"]::before { transform: none; }
+.mx-book-cases { grid-column: 5 / span 8; display: grid; row-gap: calc(var(--vh) * 0.15); }
 
-/* open source */
-.mx-figures { padding-top: calc(var(--vh) * 0.15); row-gap: 44px; }
-.mx-figures > div:nth-child(1) { grid-column: 1 / span 6; }
-.mx-figures > div:nth-child(2) { grid-column: 8 / span 3; }
-.mx-figures > div:nth-child(3) { grid-column: 11 / span 2; }
-.mx-figure { font-size: var(--s-figure); font-variation-settings: var(--title-var); line-height: 1; white-space: nowrap; letter-spacing: -0.03em; }
-.mx-figures .mx-copy { margin-top: 16px; max-width: 21em; }
-.mx-repo { padding-top: calc(var(--vh) * 0.1); row-gap: 26px; }
-.mx-repo-head { grid-column: 1 / span 6; }
-.mx-repo-head .mx-lead { margin-top: 18px; max-width: 21em; }
-.mx-repo-body { grid-column: 8 / span 5; padding-top: 8px; }
-.mx-repo-body .mx-actions { margin-top: 24px; row-gap: 4px; }
+.mx-case { scroll-margin-top: 118px; }
+.mx-case:hover .mx-title { font-variation-settings: var(--title-hot); }
+.mx-case-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; column-gap: 28px; row-gap: 10px; }
+.mx-tag { display: inline-flex; align-items: center; gap: 9px; font-size: var(--s-meta); color: var(--soft); font-variation-settings: "wdth" 100, "wght" 520; white-space: nowrap; }
+.mx-tag svg { width: 9px; height: 9px; flex: none; color: var(--ink); }
+.mx-case > .mx-lead { margin-top: 16px; max-width: 24em; }
+.mx-case-cols { margin-top: 36px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: calc(var(--gap) * 2); row-gap: 28px; }
+.mx-case-cols > div:only-child { grid-column: 1 / -1; max-width: 34em; }
+.mx-label { font-size: var(--s-meta); font-weight: inherit; line-height: 1.4; color: var(--mute); margin: 0 0 9px; font-variation-settings: "wdth" 100, "wght" 480; }
+.mx-case-figures { margin-top: 36px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) minmax(0, 3fr); column-gap: calc(var(--gap) * 2); row-gap: 26px; }
+.mx-figure { font-size: clamp(34px, calc(var(--w) * 0.024 + 22px), 58px); font-variation-settings: var(--title-var); line-height: 1; white-space: nowrap; letter-spacing: -0.03em; }
+.mx-case-figures .mx-copy { margin-top: 10px; font-size: var(--s-meta); line-height: 1.45; }
+/* the one line of a project worth remembering */
+.mx-case-pull { margin-top: 40px; max-width: 24em; font-size: var(--s-state); line-height: 1.14; letter-spacing: var(--disp-track); font-variation-settings: var(--disp-var); text-wrap: balance; }
+.mx-built { margin-top: 36px; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 26px; row-gap: 9px; font-size: var(--s-meta); line-height: 1.5; }
+.mx-built dt { color: var(--mute); }
+.mx-built dd { color: var(--ink); }
+.mx-case-links { margin-top: 18px; display: flex; align-items: center; flex-wrap: wrap; column-gap: 24px; row-gap: 4px; }
 .mx-install { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--chip); color: var(--ink); }
-
-/* other projects */
-.mx-row { padding-top: calc(var(--vh) * 0.11); row-gap: 18px; }
-.mx-row .mx-title { grid-column: 1 / span 5; font-size: var(--s-state); line-height: calc(var(--disp-lh) + 0.06); }
-.mx-row-head { grid-column: 1 / span 5; }
-.mx-row-head .mx-note { margin-top: 12px; }
-.mx-row-head .mx-go { margin-top: 6px; }
-.mx-row .mx-copy { grid-column: 6 / span 5; }
-.mx-row .mx-tags { grid-column: 11 / span 2; }
-.mx-tags li { font-size: var(--s-meta); color: var(--mute); line-height: 1.55; }
 
 /* stack */
 .mx-stack { padding-top: calc(var(--vh) * 0.24); row-gap: 34px; }
@@ -199,23 +194,17 @@ html:not(.mx-js) .mx-word, .mx[data-mx-mode="plain"] .mx-word {
 @media (max-width: 1000px) {
   .mx-nav { display: none; }
   .mx-hero .mx-statement, .mx-foot-side, .mx-about .mx-statement, .mx-plate-foot .mx-statement, .mx-plate-foot .mx-note,
-  .mx-entry-head, .mx-entry-body, .mx-repo-head, .mx-repo-body, .mx-row-head, .mx-row .mx-copy, .mx-row .mx-tags,
-  .mx-stack .mx-title, .mx-stack dl, .mx-talk-top .mx-statement, .mx-end p:first-child, .mx-end p:last-child { grid-column: 1 / -1; }
+  .mx-book-cases, .mx-stack .mx-title, .mx-stack dl, .mx-talk-top .mx-statement, .mx-end p:first-child, .mx-end p:last-child { grid-column: 1 / -1; }
   .mx-stack .mx-title { position: static; }
-  .mx-figures > div:nth-child(1) { grid-column: 1 / -1; }
-  .mx-figures > div:nth-child(2) { grid-column: 1 / span 6; }
-  .mx-figures > div:nth-child(3) { grid-column: 7 / span 6; }
+  .mx-book-index { display: none; }
+  .mx-case-cols, .mx-case-figures { grid-template-columns: 1fr; }
   .mx-about-facts > div { grid-column: span 6; }
-  .mx-entry-head { position: static; }
   .mx-foot { row-gap: 20px; }
   .mx-end p:last-child { justify-self: start; }
-  .mx-tags { display: flex; flex-wrap: wrap; column-gap: 14px; }
   .mx-hero .mx-word { top: calc(var(--vh) * 0.3 - var(--w) / 6); }
 }
 @media (max-width: 560px) {
   .mx-about-facts > div { grid-column: 1 / -1; }
   .mx-stack dl { grid-template-columns: 1fr; row-gap: 6px; }
   .mx-stack dd { margin-bottom: 18px; }
-  .mx-facts { grid-template-columns: 1fr; row-gap: 2px; }
-  .mx-facts dd { margin-bottom: 10px; }
 }

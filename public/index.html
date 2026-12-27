@@ -24,8 +24,7 @@
     <a class="mx-mark" href="#top">Zain</a>
     <nav class="mx-nav" aria-label="Sections">
       <a href="#work">Work</a>
-      <a href="#open">Open source</a>
-      <a href="#also">Projects</a>
+      <a href="#projects">Projects</a>
       <a href="#talk">Contact</a>
     </nav>
     <button class="mx-chip" type="button" data-mx-motion="1" aria-pressed="false">Pause motion</button>
@@ -71,247 +70,316 @@
       <div class="mx-plate">
         <h2 class="mx-word" data-mx-word="WORK">Work</h2>
         <div class="mx-plate-foot mx-grid">
-          <p class="mx-statement" data-mx-in="1">What I've built at GenMediTech and run in production.</p>
-          <p class="mx-note" data-mx-in="2"><b>Healthcare SaaS</b><br>July 2025 to present</p>
+          <p class="mx-statement" data-mx-in="1">I joined GenMediTech, a healthcare software company, as an intern in July 2025 and stayed. This is what I've built there.</p>
+          <p class="mx-note" data-mx-in="2"><b>AI Intern, then Jr. AI Engineer</b><br>Full-time, hybrid</p>
         </div>
       </div>
-      <article class="mx-entry mx-grid">
-        <div class="mx-entry-head">
-          <h3 class="mx-title" data-mx-in="1">Reseptive</h3>
-          <p class="mx-lead" data-mx-in="2">An AI voice receptionist, live on the phone line of a multi-provider clinic.</p>
+      <div class="mx-book mx-grid" data-mx-book="1">
+        <nav class="mx-book-index" aria-label="Work">
+          <a href="#reseptive" data-mx-jump="reseptive" aria-current="true">Reseptive</a>
+          <a href="#smartnotes" data-mx-jump="smartnotes">SmartNotes AI</a>
+          <a href="#medcodifier" data-mx-jump="medcodifier">MedCodifier</a>
+          <a href="#ehr" data-mx-jump="ehr">EHR integrations</a>
+          <a href="#aws" data-mx-jump="aws">AWS infrastructure</a>
+        </nav>
+        <div class="mx-book-cases">
+          <article class="mx-case" id="reseptive" data-mx-id="reseptive" data-mx-case="1">
+            <header class="mx-case-head" data-mx-in="1">
+              <h3 class="mx-title">Reseptive</h3>
+              <p class="mx-tag"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="currentColor"></circle></svg>Live at a clinic</p>
+            </header>
+            <p class="mx-lead" data-mx-in="2">A voice agent that answers a clinic's phone.</p>
+            <div class="mx-case-cols" data-mx-in="2">
+              <div>
+                <h4 class="mx-label">What it does</h4>
+                <p class="mx-copy">Patients call the practice and Reseptive picks up. It books appointments through the clinic's CareCloud EMR, takes messages and consultation requests, and checks the on-call schedule to send each one to the right provider. Ask for a person and it hands you to a member of staff.</p>
+              </div>
+              <div>
+                <h4 class="mx-label">My part</h4>
+                <p class="mx-copy">All of it. The agent on the phone, the EMR integration behind it, and the console the front desk now works from: call records, transcripts and follow-ups.</p>
+              </div>
+            </div>
+            <p class="mx-case-pull" data-mx-in="3">The line keeps taking calls while I change it. I wrote the release process for that, and I own it in production.</p>
+            <dl class="mx-built" data-mx-in="4">
+              <dt>Built with</dt>
+              <dd>ElevenLabs, Twilio, custom tool calling, Next.js, AWS Amplify, Prisma, Postgres</dd>
+            </dl>
+          </article>
+          <article class="mx-case" id="smartnotes" data-mx-id="smartnotes" data-mx-case="1">
+            <header class="mx-case-head" data-mx-in="1">
+              <h3 class="mx-title">SmartNotes AI</h3>
+              <p class="mx-tag">Clinical scribe</p>
+            </header>
+            <p class="mx-lead" data-mx-in="2">A scribe that listens to the visit and drafts the note.</p>
+            <div class="mx-case-cols" data-mx-in="2">
+              <div>
+                <h4 class="mx-label">What it does</h4>
+                <p class="mx-copy">It transcribes the visit as it happens and drafts the SOAP note, the structured note a clinician writes after seeing a patient. It also captures televisits and creates the insurance claim.</p>
+              </div>
+              <div>
+                <h4 class="mx-label">My part</h4>
+                <p class="mx-copy">I shipped the live transcription, the note generation, the televisit capture and the claim step. They run as a graph of agents in LangGraph with the OpenAI Agents SDK, rather than as one long prompt chain.</p>
+              </div>
+            </div>
+            <p class="mx-case-pull" data-mx-in="3">Nothing reaches the chart until the physician signs it.</p>
+            <dl class="mx-built" data-mx-in="4">
+              <dt>Built with</dt>
+              <dd>LangGraph, OpenAI Agents SDK</dd>
+            </dl>
+            <p class="mx-case-links" data-mx-in="4">
+              <a class="mx-go" href="https://smartnotesai.com" target="_blank" rel="noopener">smartnotesai.com<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a>
+            </p>
+          </article>
+          <article class="mx-case" id="medcodifier" data-mx-id="medcodifier" data-mx-case="1">
+            <header class="mx-case-head" data-mx-in="1">
+              <h3 class="mx-title">MedCodifier</h3>
+              <p class="mx-tag">Medical coding</p>
+            </header>
+            <p class="mx-lead" data-mx-in="2">Reads a clinical note and works out the billing codes.</p>
+            <div class="mx-case-cols" data-mx-in="2">
+              <div>
+                <h4 class="mx-label">What it does</h4>
+                <p class="mx-copy">Insurers pay on ICD and CPT codes, so every visit has to be turned into the right ones. MedCodifier reads the note, extracts the codes, checks them against each other for conflicts and estimates what the claim will pay.</p>
+              </div>
+              <div>
+                <h4 class="mx-label">My part</h4>
+                <p class="mx-copy">I built the extraction agents, the conflict analysis and the reimbursement estimate. They search a Pinecone index of coding references and call third-party payer APIs for lookups.</p>
+              </div>
+            </div>
+            <dl class="mx-built" data-mx-in="4">
+              <dt>Built with</dt>
+              <dd>LangChain, LangGraph, Pinecone</dd>
+            </dl>
+            <p class="mx-case-links" data-mx-in="4">
+              <a class="mx-go" href="https://medcodifier.com" target="_blank" rel="noopener">medcodifier.com<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a>
+            </p>
+          </article>
+          <article class="mx-case" id="ehr" data-mx-id="ehr" data-mx-case="1">
+            <header class="mx-case-head" data-mx-in="1">
+              <h3 class="mx-title">EHR integrations</h3>
+              <p class="mx-tag">Integrations</p>
+            </header>
+            <p class="mx-lead" data-mx-in="2">One interface in front of three EHR systems.</p>
+            <div class="mx-case-cols" data-mx-in="2">
+              <div>
+                <h4 class="mx-label">What it does</h4>
+                <p class="mx-copy">Our products read and write clinical data in eClinicalWorks, CareCloud and Cerner. They do it through one internal interface, so the rest of the code never has to know which system a clinic runs.</p>
+              </div>
+              <div>
+                <h4 class="mx-label">My part</h4>
+                <p class="mx-copy">I built the three integrations and the interface that hides their differences.</p>
+              </div>
+            </div>
+            <p class="mx-case-pull" data-mx-in="3">Some endpoints only accept certain combinations of search parameters. The same note is filed under different sections depending on the system. The interface absorbs both.</p>
+            <dl class="mx-built" data-mx-in="4">
+              <dt>Connects</dt>
+              <dd>eClinicalWorks, CareCloud, Cerner</dd>
+            </dl>
+          </article>
+          <article class="mx-case" id="aws" data-mx-id="aws" data-mx-case="1">
+            <header class="mx-case-head" data-mx-in="1">
+              <h3 class="mx-title">AWS infrastructure</h3>
+              <p class="mx-tag">Infrastructure</p>
+            </header>
+            <p class="mx-lead" data-mx-in="2">GenMediTech's AWS setup, written as code.</p>
+            <div class="mx-case-cols" data-mx-in="2">
+              <div>
+                <h4 class="mx-label">What it does</h4>
+                <p class="mx-copy">The whole footprint is defined in CDK with TypeScript and split across several stacks: containerised Lambdas behind API Gateway, RDS, S3 with CloudFront, Cognito, ECR and Secrets Manager.</p>
+              </div>
+              <div>
+                <h4 class="mx-label">My part</h4>
+                <p class="mx-copy">I own it. IAM is least privilege, the services sit in an isolated VPC, and builds and deploys go through CodeBuild and CodePipeline.</p>
+              </div>
+            </div>
+            <dl class="mx-built" data-mx-in="4">
+              <dt>Built with</dt>
+              <dd>AWS CDK, TypeScript, Lambda, API Gateway, RDS, S3, CloudFront, Cognito, ECR, Secrets Manager, CodeBuild, CodePipeline</dd>
+            </dl>
+          </article>
         </div>
-        <div class="mx-entry-body">
-          <div class="mx-copy" data-mx-in="2">
-            <p>It answers patient calls, handles appointments through the CareCloud EMR, takes consultation requests and messages, routes each one to the right provider against the on-call schedule, and transfers to staff when asked.</p>
-            <p>I built it end to end, including the operations console the office now runs on for call records, transcripts and follow-ups. I own it in production, down to the release process for changing a phone line that is taking live calls.</p>
-          </div>
-          <dl class="mx-facts" data-mx-in="3">
-            <dt>Voice</dt>
-            <dd>ElevenLabs and Twilio, with custom tool calling</dd>
-            <dt>App</dt>
-            <dd>Next.js on AWS Amplify, over Prisma and Postgres</dd>
-            <dt>EMR</dt>
-            <dd>CareCloud</dd>
-          </dl>
-        </div>
-      </article>
-      <article class="mx-entry mx-grid">
-        <div class="mx-entry-head">
-          <h3 class="mx-title" data-mx-in="1">SmartNotes AI</h3>
-          <p class="mx-lead" data-mx-in="2">A medical scribing platform for clinic visits and televisits.</p>
-        </div>
-        <div class="mx-entry-body">
-          <div class="mx-copy" data-mx-in="2">
-            <p>It transcribes the visit in real time and drafts the SOAP note, which is held until the physician signs it. It also captures televisits and creates the claim.</p>
-            <p>The pipeline runs as a LangGraph agent graph with the OpenAI Agents SDK rather than one long prompt chain.</p>
-          </div>
-          <dl class="mx-facts" data-mx-in="3">
-            <dt>Orchestration</dt>
-            <dd>LangGraph and the OpenAI Agents SDK</dd>
-            <dt>Output</dt>
-            <dd>SOAP notes behind physician sign-off, and claims</dd>
-            <dt>Site</dt>
-            <dd><a class="mx-inline" href="https://smartnotesai.com" target="_blank" rel="noopener">smartnotesai.com</a></dd>
-          </dl>
-        </div>
-      </article>
-      <article class="mx-entry mx-grid">
-        <div class="mx-entry-head">
-          <h3 class="mx-title" data-mx-in="1">MedCodifier</h3>
-          <p class="mx-lead" data-mx-in="2">An ICD and CPT coding pipeline.</p>
-        </div>
-        <div class="mx-entry-body">
-          <div class="mx-copy" data-mx-in="2">
-            <p>Agents read the clinical note and extract the codes, check them against each other for conflicts and estimate the reimbursement.</p>
-            <p>They work over a Pinecone index of coding references and look up payer rules through third-party payer APIs.</p>
-          </div>
-          <dl class="mx-facts" data-mx-in="3">
-            <dt>Built with</dt>
-            <dd>LangChain and LangGraph</dd>
-            <dt>Retrieval</dt>
-            <dd>Pinecone</dd>
-            <dt>Site</dt>
-            <dd><a class="mx-inline" href="https://medcodifier.com" target="_blank" rel="noopener">medcodifier.com</a></dd>
-          </dl>
-        </div>
-      </article>
-      <article class="mx-entry mx-grid">
-        <div class="mx-entry-head">
-          <h3 class="mx-title" data-mx-in="1">EHR integrations</h3>
-          <p class="mx-lead" data-mx-in="2">eClinicalWorks, CareCloud and Cerner behind one internal interface.</p>
-        </div>
-        <div class="mx-entry-body">
-          <div class="mx-copy" data-mx-in="2">
-            <p>Clinical data moves both ways between our products and three EHR vendors.</p>
-            <p>The interface absorbs what differs per vendor: endpoints that accept only certain combinations of search parameters, and different section layouts for filing the same note.</p>
-          </div>
-          <dl class="mx-facts" data-mx-in="3">
-            <dt>Vendors</dt>
-            <dd>eClinicalWorks, CareCloud, Cerner</dd>
-            <dt>Exchange</dt>
-            <dd>Bi-directional</dd>
-          </dl>
-        </div>
-      </article>
-      <article class="mx-entry mx-grid">
-        <div class="mx-entry-head">
-          <h3 class="mx-title" data-mx-in="1">AWS infrastructure</h3>
-          <p class="mx-lead" data-mx-in="2">The cloud all of it runs on, defined in CDK with TypeScript.</p>
-        </div>
-        <div class="mx-entry-body">
-          <div class="mx-copy" data-mx-in="2">
-            <p>Multiple stacks: containerised Lambdas behind API Gateway, with RDS, S3 and CloudFront, Cognito, ECR and Secrets Manager.</p>
-            <p>IAM is least-privilege and the services sit in an isolated VPC. Builds and deploys go through CodeBuild and CodePipeline.</p>
-          </div>
-          <dl class="mx-facts" data-mx-in="3">
-            <dt>Defined in</dt>
-            <dd>AWS CDK, TypeScript</dd>
-            <dt>Compute</dt>
-            <dd>Lambda container images behind API Gateway</dd>
-            <dt>Delivery</dt>
-            <dd>CodeBuild and CodePipeline</dd>
-          </dl>
-        </div>
-      </article>
+      </div>
     </section>
 
-    <section class="mx-chapter" data-mx-id="open">
+    <section class="mx-chapter" data-mx-id="projects">
       <div class="mx-plate">
-        <h2 class="mx-word" data-mx-word="OPEN">Open source</h2>
+        <h2 class="mx-word" data-mx-word="PROJECTS">Projects</h2>
         <div class="mx-plate-foot mx-grid">
-          <p class="mx-statement" data-mx-in="1">Open source. A tokenizer in Rust whose token ids match tiktoken's.</p>
-          <p class="mx-note" data-mx-in="2"><b>tokforge</b><br>On PyPI for Linux, macOS and Windows</p>
+          <p class="mx-statement" data-mx-in="1">Outside the day job: two open-source tools, my final-year project and three other builds.</p>
+          <p class="mx-note" data-mx-in="2"><b>Six projects</b><br>Open source, healthcare, security, MLOps and NLP</p>
         </div>
       </div>
-      <div class="mx-figures mx-grid">
-        <div data-mx-in="1">
-          <p class="mx-figure">110,518,896</p>
-          <p class="mx-copy">inputs run against Hugging Face tokenizers across four vocabularies, every id compared. Zero mismatches.</p>
-        </div>
-        <div data-mx-in="2">
-          <p class="mx-figure">3.04x</p>
-          <p class="mx-copy">tiktoken's speed in batches at best, 1.04x at worst.</p>
-        </div>
-        <div data-mx-in="3">
-          <p class="mx-figure">4.6x</p>
-          <p class="mx-copy">the throughput on 8 threads with the word cache split into 16 shards, against a single lock.</p>
+      <div class="mx-book mx-grid" data-mx-book="1">
+        <nav class="mx-book-index" aria-label="Projects">
+          <a href="#tokforge" data-mx-jump="tokforge" aria-current="true">tokforge</a>
+          <a href="#termview" data-mx-jump="termview">termview</a>
+          <a href="#clairo" data-mx-jump="clairo">Clairo</a>
+          <a href="#securevault" data-mx-jump="securevault">SecureVault</a>
+          <a href="#selfhealing" data-mx-jump="selfhealing">Self-healing ML deployment</a>
+          <a href="#ideation" data-mx-jump="ideation">Suicide ideation detection</a>
+        </nav>
+        <div class="mx-book-cases">
+          <article class="mx-case" id="tokforge" data-mx-id="tokforge" data-mx-case="1">
+            <header class="mx-case-head" data-mx-in="1">
+              <h3 class="mx-title">tokforge</h3>
+              <p class="mx-tag">Open source, Rust</p>
+            </header>
+            <p class="mx-lead" data-mx-in="2">A tokenizer written from scratch in Rust.</p>
+            <div class="mx-case-cols" data-mx-in="2">
+              <div>
+                <h4 class="mx-label">What it does</h4>
+                <p class="mx-copy">A tokenizer turns text into the numbers a language model reads. tokforge produces the same token ids as OpenAI's tiktoken for GPT-2, GPT-4 and GPT-4o, and you can use it from Python, the command line or its own HTTP server.</p>
+              </div>
+              <div>
+                <h4 class="mx-label">How it works</h4>
+                <p class="mx-copy">The byte-level BPE core is my own, and the pre-tokenizers are written by hand in place of regex. Wheels for Linux, macOS and Windows go to PyPI through OIDC trusted publishing.</p>
+              </div>
+            </div>
+            <div class="mx-case-figures" data-mx-in="3">
+              <div>
+                <p class="mx-figure">110,518,896</p>
+                <p class="mx-copy">inputs run against Hugging Face tokenizers, every id compared. Zero mismatches.</p>
+              </div>
+              <div>
+                <p class="mx-figure">3.04x</p>
+                <p class="mx-copy">tiktoken's speed in batches at best, 1.04x at worst.</p>
+              </div>
+              <div>
+                <p class="mx-figure">4.6x</p>
+                <p class="mx-copy">the throughput on 8 threads with the word cache split into 16 shards, against a single lock.</p>
+              </div>
+            </div>
+            <p class="mx-case-pull" data-mx-in="3">On one thread it is slower than tiktoken on three of the four GPT-4o inputs I tested. That is in the README too.</p>
+            <dl class="mx-built" data-mx-in="4">
+              <dt>Built with</dt>
+              <dd>Rust, PyO3, Rayon, Axum, Tokio, GitHub Actions</dd>
+            </dl>
+            <p class="mx-case-links" data-mx-in="4">
+              <span class="mx-install"><code>pip install tokforge</code></span>
+              <a class="mx-go" href="https://pypi.org/project/tokforge/" target="_blank" rel="noopener">PyPI<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a>
+              <a class="mx-go" href="https://github.com/zainulwahaj/tokforge" target="_blank" rel="noopener">GitHub<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a>
+            </p>
+          </article>
+          <article class="mx-case" id="termview" data-mx-id="termview" data-mx-case="1">
+            <header class="mx-case-head" data-mx-in="1">
+              <h3 class="mx-title">termview</h3>
+              <p class="mx-tag">Open source, Python</p>
+            </header>
+            <p class="mx-lead" data-mx-in="2">Images, GIFs and video, played in the terminal.</p>
+            <div class="mx-case-cols" data-mx-in="2">
+              <div>
+                <h4 class="mx-label">What it does</h4>
+                <p class="mx-copy">Type tv and a file name, and it draws the picture or plays the video right there in the terminal, with sound and keyboard controls.</p>
+              </div>
+              <div>
+                <h4 class="mx-label">How it works</h4>
+                <p class="mx-copy">It checks what the terminal can draw. Kitty, iTerm2 and sixel terminals get real pixels. Everything else gets coloured blocks, dithered down to 256 colours where that is all the terminal has. There is a browser version for anyone without a terminal open.</p>
+              </div>
+            </div>
+            <dl class="mx-built" data-mx-in="4">
+              <dt>Built with</dt>
+              <dd>Python, ffmpeg for sound</dd>
+            </dl>
+            <p class="mx-case-links" data-mx-in="4">
+              <span class="mx-install"><code>pip install termview[video]</code></span>
+              <a class="mx-go" href="https://github.com/zainulwahaj/termview" target="_blank" rel="noopener">GitHub<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a>
+              <a class="mx-go" href="https://termview-web.vercel.app" target="_blank" rel="noopener">Try it in the browser<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a>
+            </p>
+          </article>
+          <article class="mx-case" id="clairo" data-mx-id="clairo" data-mx-case="1">
+            <header class="mx-case-head" data-mx-in="1">
+              <h3 class="mx-title">Clairo</h3>
+              <p class="mx-tag">Final-year project</p>
+            </header>
+            <p class="mx-lead" data-mx-in="2">From a recorded visit to a record in the EHR.</p>
+            <div class="mx-case-cols" data-mx-in="2">
+              <div>
+                <h4 class="mx-label">What it does</h4>
+                <p class="mx-copy">Clairo takes the audio of an outpatient visit and produces a validated FHIR R4 bundle, the standard format health systems exchange, delivered into the practice's EHR. A physician approves every handoff on the way.</p>
+              </div>
+              <div>
+                <h4 class="mx-label">How it works</h4>
+                <p class="mx-copy">Patient history is kept as a dated, append-only changelog instead of a vector index. The prompt stays a bounded size, and every field the system generates can be traced back to the visit it came from. I'm building it with one other student, and it is due in 2027.</p>
+              </div>
+            </div>
+            <p class="mx-case-pull" data-mx-in="3">We measure whether the note is complete. We don't claim it saves time, because we can't show that yet.</p>
+            <dl class="mx-built" data-mx-in="4">
+              <dt>Built with</dt>
+              <dd>Python, FastAPI, Next.js, HL7 FHIR R4, Whisper, Presidio, PostgreSQL</dd>
+            </dl>
+          </article>
+          <article class="mx-case" id="securevault" data-mx-id="securevault" data-mx-case="1">
+            <header class="mx-case-head" data-mx-in="1">
+              <h3 class="mx-title">SecureVault</h3>
+              <p class="mx-tag">Security</p>
+            </header>
+            <p class="mx-lead" data-mx-in="2">A file vault whose server can't read your files.</p>
+            <div class="mx-case-cols" data-mx-in="2">
+              <div>
+                <h4 class="mx-label">What it does</h4>
+                <p class="mx-copy">Files are encrypted in the browser before they are uploaded. Each one gets its own key, the filenames are encrypted too, and the password never leaves the browser.</p>
+              </div>
+              <div>
+                <h4 class="mx-label">How it works</h4>
+                <p class="mx-copy">The password derives a key with PBKDF2 and files are sealed with XChaCha20-Poly1305. You log in by signing a challenge with an Ed25519 key, and you share a file by wrapping its key for the other person with X25519. The audit log is sealed as well.</p>
+              </div>
+            </div>
+            <p class="mx-case-pull" data-mx-in="3">The server stores the files and cannot open them.</p>
+            <dl class="mx-built" data-mx-in="4">
+              <dt>Built with</dt>
+              <dd>FastAPI, Next.js, libsodium, PostgreSQL, Redis, Docker Compose, Jenkins</dd>
+            </dl>
+            <p class="mx-case-links" data-mx-in="4">
+              <a class="mx-go" href="https://github.com/zainulwahaj/SecureVault" target="_blank" rel="noopener">GitHub<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a>
+            </p>
+          </article>
+          <article class="mx-case" id="selfhealing" data-mx-id="selfhealing" data-mx-case="1">
+            <header class="mx-case-head" data-mx-in="1">
+              <h3 class="mx-title">Self-healing ML deployment</h3>
+              <p class="mx-tag">MLOps</p>
+            </header>
+            <p class="mx-lead" data-mx-in="2">A model deployment that rolls itself back.</p>
+            <div class="mx-case-cols" data-mx-in="2">
+              <div>
+                <h4 class="mx-label">What it does</h4>
+                <p class="mx-copy">A model service runs blue-green on Kubernetes. When a Prometheus alert fires, a Jenkins pipeline rolls the release back without anyone stepping in.</p>
+              </div>
+              <div>
+                <h4 class="mx-label">How it works</h4>
+                <p class="mx-copy">API and UI test stages have to pass before a release is promoted from one colour to the other.</p>
+              </div>
+            </div>
+            <dl class="mx-built" data-mx-in="4">
+              <dt>Built with</dt>
+              <dd>Kubernetes, Jenkins, Prometheus, Alertmanager, Grafana, Docker</dd>
+            </dl>
+            <p class="mx-case-links" data-mx-in="4">
+              <a class="mx-go" href="https://github.com/zainulwahaj/selfhealing-mlops-FA23-BAI-058" target="_blank" rel="noopener">GitHub<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a>
+            </p>
+          </article>
+          <article class="mx-case" id="ideation" data-mx-id="ideation" data-mx-case="1">
+            <header class="mx-case-head" data-mx-in="1">
+              <h3 class="mx-title">Suicide ideation detection</h3>
+              <p class="mx-tag">NLP</p>
+            </header>
+            <p class="mx-lead" data-mx-in="2">A classifier for suicidal ideation in text.</p>
+            <div class="mx-case-cols" data-mx-in="2">
+              <div>
+                <h4 class="mx-label">What it does</h4>
+                <p class="mx-copy">DistilBERT fine-tuned on a stratified set of 232K Reddit posts. It reaches 96.9% accuracy and 99.5% ROC-AUC, about 2.5 points above the Logistic Regression and SVM baselines.</p>
+              </div>
+              <div>
+                <h4 class="mx-label">How it works</h4>
+                <p class="mx-copy">I went through the cases it gets wrong to see where it fails, and it is served behind a Next.js frontend.</p>
+              </div>
+            </div>
+            <dl class="mx-built" data-mx-in="4">
+              <dt>Built with</dt>
+              <dd>DistilBERT, PyTorch, Hugging Face Transformers, scikit-learn, Next.js</dd>
+            </dl>
+          </article>
         </div>
       </div>
-      <article class="mx-repo mx-grid">
-        <div class="mx-repo-head">
-          <h3 class="mx-title" data-mx-in="1">tokforge</h3>
-          <p class="mx-lead" data-mx-in="2">A byte-level BPE tokenizer, written from scratch in Rust.</p>
-        </div>
-        <div class="mx-repo-body">
-          <div class="mx-copy" data-mx-in="2">
-            <p>The pre-tokenizers are written by hand in place of regex. It ships as Python wheels through PyO3, published to PyPI with OIDC trusted publishing, along with a bounded HTTP server and a streaming JSONL pipeline.</p>
-            <p>On one thread it runs between 0.86x and 1.74x the speed of tiktoken, and it is slower on three of the four o200k inputs.</p>
-          </div>
-          <p class="mx-actions" data-mx-in="3">
-            <span class="mx-install"><code>pip install tokforge</code></span>
-            <a class="mx-go" href="https://pypi.org/project/tokforge/" target="_blank" rel="noopener">PyPI<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a>
-            <a class="mx-go" href="https://github.com/zainulwahaj/tokforge" target="_blank" rel="noopener">GitHub<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a>
-          </p>
-        </div>
-      </article>
-      <article class="mx-repo mx-grid">
-        <div class="mx-repo-head">
-          <h3 class="mx-title" data-mx-in="1">termview</h3>
-          <p class="mx-lead" data-mx-in="2">Images, GIFs and video in the terminal.</p>
-        </div>
-        <div class="mx-repo-body">
-          <div class="mx-copy" data-mx-in="2">
-            <p>With audio and keyboard controls. It also runs in the browser.</p>
-          </div>
-          <p class="mx-actions" data-mx-in="3">
-            <a class="mx-go" href="https://github.com/zainulwahaj/termview" target="_blank" rel="noopener">GitHub<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a>
-            <a class="mx-go" href="https://termview-web.vercel.app" target="_blank" rel="noopener">Open it in the browser<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a>
-          </p>
-        </div>
-      </article>
-    </section>
-
-    <section class="mx-chapter" data-mx-id="also">
-      <div class="mx-plate">
-        <h2 class="mx-word" data-mx-word="ALSO">Other projects</h2>
-        <div class="mx-plate-foot mx-grid">
-          <p class="mx-statement" data-mx-in="1">Also: my final-year project and three more builds.</p>
-          <p class="mx-note" data-mx-in="2"><b>Four projects</b><br>Healthcare, security, MLOps and NLP</p>
-        </div>
-      </div>
-      <article class="mx-row mx-grid">
-        <div class="mx-row-head">
-          <h3 class="mx-title" data-mx-in="1">Clairo</h3>
-          <p class="mx-note" data-mx-in="2">Final-year project, built with one other student. Expected 2027.</p>
-        </div>
-        <div class="mx-copy" data-mx-in="2">
-          <p>A multi-agent clinical scribe that takes an outpatient visit from recorded audio to a validated FHIR R4 bundle delivered into the practice's EHR, with physician approval at every handoff.</p>
-          <p>Patient history lives in a dated, append-only changelog in place of a vector index, so prompt size stays bounded and every generated field traces back to its encounter. The evaluation is a retrieval-versus-no-retrieval ablation over synthetic multi-visit cases, measuring note completeness.</p>
-        </div>
-        <ul class="mx-tags" data-mx-in="3">
-          <li>Python</li>
-          <li>FastAPI</li>
-          <li>Next.js</li>
-          <li>HL7 FHIR R4</li>
-          <li>Whisper</li>
-          <li>Presidio</li>
-          <li>PostgreSQL</li>
-        </ul>
-      </article>
-      <article class="mx-row mx-grid">
-        <div class="mx-row-head">
-          <h3 class="mx-title" data-mx-in="1">SecureVault</h3>
-          <p class="mx-note" data-mx-in="2">A zero-knowledge file vault.</p>
-          <p data-mx-in="2"><a class="mx-go" href="https://github.com/zainulwahaj/SecureVault" target="_blank" rel="noopener">GitHub<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a></p>
-        </div>
-        <div class="mx-copy" data-mx-in="2">
-          <p>All key derivation and encryption happen in the browser: PBKDF2, XChaCha20-Poly1305, per-file keys and encrypted filenames.</p>
-          <p>Login is an Ed25519 signed challenge, sharing uses X25519 envelopes and the audit logs are sealed. The server cannot read what it stores.</p>
-        </div>
-        <ul class="mx-tags" data-mx-in="3">
-          <li>FastAPI</li>
-          <li>Next.js</li>
-          <li>libsodium</li>
-          <li>PostgreSQL</li>
-          <li>Redis</li>
-          <li>Docker Compose</li>
-          <li>Jenkins</li>
-        </ul>
-      </article>
-      <article class="mx-row mx-grid">
-        <div class="mx-row-head">
-          <h3 class="mx-title" data-mx-in="1">Self-healing ML deployment</h3>
-          <p class="mx-note" data-mx-in="2">A pipeline that rolls itself back.</p>
-          <p data-mx-in="2"><a class="mx-go" href="https://github.com/zainulwahaj/selfhealing-mlops-FA23-BAI-058" target="_blank" rel="noopener">GitHub<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5"></path></svg></a></p>
-        </div>
-        <div class="mx-copy" data-mx-in="2">
-          <p>A blue-green Kubernetes deployment for a model service. A firing Prometheus alert triggers a Jenkins rollback pipeline automatically, and API and UI test stages gate promotion between colours.</p>
-        </div>
-        <ul class="mx-tags" data-mx-in="3">
-          <li>Kubernetes</li>
-          <li>Jenkins</li>
-          <li>Prometheus</li>
-          <li>Alertmanager</li>
-          <li>Grafana</li>
-          <li>Docker</li>
-        </ul>
-      </article>
-      <article class="mx-row mx-grid">
-        <div class="mx-row-head">
-          <h3 class="mx-title" data-mx-in="1">Suicide ideation detection</h3>
-          <p class="mx-note" data-mx-in="2">Mental health NLP.</p>
-        </div>
-        <div class="mx-copy" data-mx-in="2">
-          <p>DistilBERT fine-tuned on 232K stratified Reddit posts to 96.9% accuracy and 99.5% ROC-AUC, about 2.5 points above Logistic Regression and SVM baselines, with error analysis on the hard cases. Served behind a Next.js frontend.</p>
-        </div>
-        <ul class="mx-tags" data-mx-in="3">
-          <li>DistilBERT</li>
-          <li>PyTorch</li>
-          <li>Hugging Face Transformers</li>
-          <li>scikit-learn</li>
-          <li>Next.js</li>
-        </ul>
-      </article>
     </section>
 
     <section class="mx-stack mx-grid" data-mx-id="stack">

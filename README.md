@@ -29,7 +29,9 @@ There is nothing to install and nothing to build.
 
 All the text is in `public/index.html`.
 
-The name and the four chapter words are headings with a `data-mx-word` attribute. The script reads that attribute and draws the word in metal, scaled to the width of the page, so short words work best. The heading's own text is what screen readers and search engines get.
+The name and the chapter words (Work, Projects, Talk) are headings with a `data-mx-word` attribute. The script reads that attribute and draws the word in metal, scaled to the width of the page. A longer word comes out smaller, so short words look best. The heading's own text is what screen readers and search engines get.
+
+Each project is an `article` with a `data-mx-case` attribute and an id. Every project has the same parts in the same order: a title and a tag, one line saying what it is, what it does, my part in it, sometimes one line worth remembering, and what it is built with. The index beside a chapter links to the project ids and marks the one being read.
 
 Blocks with a `data-mx-in` attribute rise into place the first time they are scrolled into view. The value (1 to 4) sets the order within a group.
 
