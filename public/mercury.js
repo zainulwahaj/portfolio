@@ -418,11 +418,19 @@ void main(){
     const ready = wordEls.map(() => false), build = wordEls.map(() => 1), spans = wordEls.map(() => [0, 1]);
     let faceIn = document.fonts.check(face);
     let round = 0;
+    // A word's field is six megabytes of numbers. Sent to the graphics card in one go it holds a
+    // phone up for a tenth of a second, so a word that is not on show yet goes in strips with a
+    // rest between them. A word being cast again, because its typeface arrived, is on show and
+    // goes in one piece so that it is never seen half changed.
+    const STRIP = 128;
     const cast = async (i, mine) => {
       const { f, k, span } = await wordField(wordEls[i].dataset.mxWord || '');
-      if (me !== gen || mine !== round) return;
-      gl.activeTexture(gl.TEXTURE0);
-      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TW, TH, 1, gl.RG, gl.FLOAT, f);
+      for (let y = 0; y < TH; y += ready[i] ? TH : STRIP) {
+        if (y) await rest();
+        if (me !== gen || mine !== round) return;
+        gl.activeTexture(gl.TEXTURE0);
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, y, i, TW, ready[i] ? TH : Math.min(STRIP, TH - y), 1, gl.RG, gl.FLOAT, f, y * TW * 2);
+      }
       ready[i] = true; build[i] = k; spans[i] = span;
     };
     const castFrom = async (i, mine) => { for (; i < wordEls.length && me === gen && mine === round; i++) await cast(i, mine); };
