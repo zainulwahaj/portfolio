@@ -6,7 +6,7 @@ The source of my personal site, <https://zainulwahaj.pages.dev>. It is one stati
 
 - `public/index.html` holds all the content.
 - `public/mercury.css` is the layout and the type. The page is set in Mona Sans.
-- `public/mercury.js` draws the liquid metal: one WebGL2 fragment shader on a canvas that stays behind the text.
+- `public/mercury.js` draws the liquid metal: one WebGL2 fragment shader on a canvas that stays behind the text. The same file also runs as a worker, where it prepares each word's shape so the page can draw its text meanwhile.
 - `public/fonts` holds Mona Sans and Unbounded, Latin characters only, both under the SIL Open Font License.
 - `public/films` holds the short silent films shown beside some projects. Each has an MP4 at two sizes and a still. Every file has a hash of its content in its name.
 - `public/favicon.svg` is the icon.

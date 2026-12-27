@@ -4,9 +4,17 @@
 // joins whatever it touches. The canvas only ever draws the metal; every word
 // a reader needs is ordinary markup above it.
 (() => {
+  const TW = 1536, TH = 512, DROPS = 16;
+  // This file is also run as a worker. There it only does the arithmetic that turns a drawn word
+  // into its two soft fields, which is the slow part of starting up: about 1.8 s on a phone-speed
+  // processor. The page is then free to draw its text while the metal is prepared.
+  if (typeof document === 'undefined') {
+    self.onmessage = (e) => fields(e.data.ink, e.data.k, () => {}).then(({ f, span }) => self.postMessage({ id: e.data.id, f, span }, [f.buffer]));
+    return;
+  }
+  const HERE = document.currentScript && document.currentScript.src;
   // the stylesheet sets the chapter words as plain type until this says the metal is on its way
   document.documentElement.classList.add('mx-js');
-  const TW = 1536, TH = 512, DROPS = 16;
 
   const VS = `#version 300 es
 void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
@@ -174,10 +182,44 @@ void main(){
     }
   }
 
-  // A word as two soft fields: drawn once, then blurred a little for the rounded
-  // outline and a lot for how thick the metal stands inside it. It rests between
-  // steps, so the page keeps moving while a word is made.
+  // A drawn word as two soft fields: blurred a little for the rounded outline and a lot for how
+  // thick the metal stands inside it. `pause` lets whoever is running this rest between steps.
+  async function fields(ink, k, pause) {
+    const edge = new Float32Array(TW * TH), dome = new Float32Array(TW * TH);
+    for (let i = 0; i < edge.length; i++) edge[i] = dome[i] = ink[i] / 255;
+    for (let i = 0; i < 3; i++) {
+      await pause(); boxBlur(edge, TW, TH, Math.round(17 * k));
+      await pause(); boxBlur(dome, TW, TH, Math.round(34 * k));
+    }
+    await pause();
+    const f = new Float32Array(TW * TH * 2);
+    for (let i = 0; i < edge.length; i++) { f[i * 2] = edge[i]; f[i * 2 + 1] = dome[i]; }
+    // the rows that hold any metal, as shares of the height
+    let top = 0, foot = TH - 1;
+    const bare = (y) => { for (let i = y * TW, z = i + TW; i < z; i++) if (edge[i] > 0.02) return false; return true; };
+    while (top < foot && bare(top)) top++;
+    while (foot > top && bare(foot)) foot--;
+    return { f, span: [top / TH, (foot + 1) / TH] };
+  }
+
+  // The fields are made in a worker running this same file. If a worker cannot be had, they are
+  // made here instead, resting between steps so the page keeps moving.
   const rest = () => new Promise((done) => setTimeout(done, 0));
+  const waiting = new Map();
+  let helper = null, asked = 0;
+  function soften(ink, k) {
+    if (helper === null) {
+      try {
+        helper = new Worker(HERE);
+        helper.onmessage = (e) => { const done = waiting.get(e.data.id); waiting.delete(e.data.id); if (done) done(e.data); };
+        helper.onerror = () => { helper = false; for (const done of waiting.values()) done(null); waiting.clear(); };
+      } catch { helper = false; }
+    }
+    if (!helper) return null;
+    return new Promise((done) => { const id = ++asked; waiting.set(id, done); helper.postMessage({ id, ink, k }); });
+  }
+
+  // A word is drawn once on a small canvas; the worker does the rest.
   async function wordField(text) {
     const c = document.createElement('canvas');
     c.width = TW; c.height = TH;
@@ -191,23 +233,12 @@ void main(){
     x.font = `900 ${size}px ${face}`;
     const m2 = x.measureText(text);
     x.fillText(text, TW / 2, TH * 0.47 + (m2.actualBoundingBoxAscent - m2.actualBoundingBoxDescent) / 2);
-    const px = x.getImageData(0, 0, TW, TH).data, edge = new Float32Array(TW * TH), dome = new Float32Array(TW * TH);
-    for (let i = 0; i < edge.length; i++) edge[i] = dome[i] = px[i * 4] / 255;
+    const px = x.getImageData(0, 0, TW, TH).data, ink = new Uint8Array(TW * TH);
+    for (let i = 0; i < ink.length; i++) ink[i] = px[i * 4];
     // a longer word is set smaller, so it is softened less and stands lower, and keeps the same build
     const k = Math.max(0.5, Math.min(1, size / 350));
-    for (let i = 0; i < 3; i++) {
-      await rest(); boxBlur(edge, TW, TH, Math.round(17 * k));
-      await rest(); boxBlur(dome, TW, TH, Math.round(34 * k));
-    }
-    await rest();
-    const f = new Float32Array(TW * TH * 2);
-    for (let i = 0; i < edge.length; i++) { f[i * 2] = edge[i]; f[i * 2 + 1] = dome[i]; }
-    // the rows that hold any metal, as shares of the height
-    let top = 0, foot = TH - 1;
-    const bare = (y) => { for (let i = y * TW, z = i + TW; i < z; i++) if (edge[i] > 0.02) return false; return true; };
-    while (top < foot && bare(top)) top++;
-    while (foot > top && bare(foot)) foot--;
-    return { f, k, span: [top / TH, (foot + 1) / TH] };
+    const made = (await soften(ink, k)) || (await fields(ink, k, rest));
+    return { f: made.f, k, span: made.span };
   }
 
   function scrollerOf(el) {
