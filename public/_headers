@@ -1,7 +1,7 @@
 # Read by Cloudflare Pages. The hash allows the one inline script in index.html,
 # so it has to be updated if that script changes.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-uA+kREiB7899M/aJSlT/riLEjkXdM2m6TsJ5WqNilPI='; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-uA+kREiB7899M/aJSlT/riLEjkXdM2m6TsJ5WqNilPI='; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -15,6 +15,12 @@
 /preview.jpg
   Cache-Control: public, max-age=86400
 
-# An older résumé, kept so existing links work but left out of search results.
+# The films beside the projects and their stills. Each file is named by its content, so a browser
+# can keep it for good, and it is meant for this site's own pages only.
+/films/*
+  Cache-Control: public, max-age=31536000, immutable
+  Cross-Origin-Resource-Policy: same-origin
+
+# The résumé, left out of search results: the page is what should be found.
 /Zain_ul_Wahaj_Resume.*
   X-Robots-Tag: noindex

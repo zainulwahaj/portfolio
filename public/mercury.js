@@ -242,7 +242,7 @@ void main(){
     // motion=calm in the address, or data-mx-profile on the root, settles it by hand.
     const asked = new URLSearchParams(window.location.search).get('motion') || root.dataset.mxProfile || '';
     const less = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let calm = false;
+    let calm = false, playing = true;
     const settle = () => {
       calm = asked === 'calm' || (asked !== 'full' && less.matches);
       if (calm) root.dataset.mxCalm = '1'; else delete root.dataset.mxCalm;
@@ -260,6 +260,48 @@ void main(){
       for (const el of root.querySelectorAll('[data-mx-in]:not([data-mx-seen])')) if (!watched.has(el)) { watched.add(el); io.observe(el); }
     };
     watch();
+
+    // The films beside the projects are moving pictures with no controls. One plays at a time: the
+    // one most in view, once at least 60% of it is on screen, while the page is in front and its
+    // motion has not been paused. A film is fetched shortly before it is needed, never on arrival.
+    // A visitor who is saving data gets the stills, and a click on one plays it.
+    const films = [...root.querySelectorAll('video[data-mx-film]')];
+    const lean = !!(navigator.connection && navigator.connection.saveData);
+    const shares = new Map(), tapped = new WeakSet();
+    let showing = null;
+    const pick = () => {
+      let best = null;
+      if (playing && !document.hidden) {
+        const able = films.filter((v) => (shares.get(v) || 0) >= 0.6 && (!lean || tapped.has(v)));
+        // two films on a tall screen: the one nearer the middle
+        const off = (v) => { const r = v.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - window.innerHeight / 2); };
+        best = able.length > 1 ? able.reduce((a, b) => (off(b) < off(a) ? b : a)) : able[0] || null;
+      }
+      if (showing && showing !== best) showing.pause();
+      showing = best;
+      // a browser may refuse to start a film (an iPhone in Low Power Mode does): the still stays
+      if (best && best.paused) best.play().catch(() => {});
+    };
+    const filmSpy = new IntersectionObserver((list) => {
+      for (const it of list) shares.set(it.target, it.intersectionRatio);
+      pick();
+    }, { threshold: [0, 0.2, 0.4, 0.6, 0.8, 1] });
+    const filmNear = new IntersectionObserver((list) => {
+      for (const it of list) if (it.isIntersecting) { it.target.preload = 'auto'; filmNear.unobserve(it.target); }
+    }, { rootMargin: '75% 0px' });
+    const filmStarts = new Map();
+    for (const v of films) {
+      const figure = v.closest('.mx-film');
+      // the still stays until a frame of the film has really been drawn
+      const live = () => { figure.dataset.mxLive = '1'; };
+      v.addEventListener('playing', () => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(live) : live()), { once: true });
+      const start = () => { tapped.add(v); pick(); };
+      filmStarts.set(figure, start);
+      figure.addEventListener('click', start);
+      filmSpy.observe(v);
+      if (!lean) filmNear.observe(v);
+    }
+    document.addEventListener('visibilitychange', pick);
 
     // The index at the side of a chapter marks the project being read.
     const spy = new IntersectionObserver((list) => {
@@ -376,7 +418,6 @@ void main(){
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown, { passive: true });
 
-    let playing = true;
     const onClick = (e) => {
       const el = e.target instanceof Element ? e.target : null;
       if (!el || !root.contains(el)) return;
@@ -385,6 +426,7 @@ void main(){
         playing = !playing;
         motion.setAttribute('aria-pressed', String(!playing));
         motion.textContent = playing ? 'Pause motion' : 'Play motion';
+        pick();
         return;
       }
       const link = el.closest('a[href^="#"]');
@@ -406,7 +448,9 @@ void main(){
       document.removeEventListener('click', onClick);
       less.removeEventListener('change', settle);
       if (document.fonts.removeEventListener) document.fonts.removeEventListener('loadingdone', onFonts);
-      io.disconnect(); spy.disconnect();
+      document.removeEventListener('visibilitychange', pick);
+      for (const [figure, start] of filmStarts) figure.removeEventListener('click', start);
+      io.disconnect(); spy.disconnect(); filmSpy.disconnect(); filmNear.disconnect();
     };
 
     const sats = Array.from({ length: 5 }, () => ({ x: 0, y: 0, r: 0, set: false }));
