@@ -100,7 +100,8 @@ html:not(.mx-js) .mx-word, .mx[data-mx-mode="plain"] .mx-word {
 .mx-hero { height: var(--vh); min-height: 600px; }
 .mx-hero .mx-word { position: absolute; left: 0; top: calc(var(--vh) * 0.42 - var(--w) / 6); }
 .mx-foot { position: absolute; left: 0; right: 0; bottom: clamp(26px, calc(var(--vh) * 0.062), 60px); align-items: end; }
-.mx-hero .mx-statement { grid-column: 1 / span 8; font-size: var(--s-title); line-height: var(--disp-lh); }
+/* the first line is kept to two lines at every width, so on a phone it is set a little smaller than a title */
+.mx-hero .mx-statement { grid-column: 1 / span 8; font-size: min(var(--s-title), calc(var(--w) * 0.064)); line-height: var(--disp-lh); }
 .mx-foot-side { grid-column: 9 / span 4; }
 .mx-foot-side .mx-actions { margin-top: 24px; }
 
