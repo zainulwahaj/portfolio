@@ -2,10 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "outputDirectory": "public",
-  "headers": [
-    {
-      "source": "/Zain_ul_Wahaj_Resume.(pdf|tex)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
-    }
+  "redirects": [
+    { "source": "/:path*", "destination": "https://zainulwahaj.pages.dev/:path*", "permanent": true }
   ]
 }
