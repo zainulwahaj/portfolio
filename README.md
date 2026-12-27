@@ -1,6 +1,6 @@
 # portfolio
 
-The source of my personal site, <https://zainulwahaj.pages.dev>. It is one static page with no framework and no build step.
+The source of my personal site, <https://zainulwahaj.pages.dev>. It is one static page with no framework and no build step. One small function runs on Cloudflare for the films.
 
 ## What is in here
 
@@ -12,6 +12,7 @@ The source of my personal site, <https://zainulwahaj.pages.dev>. It is one stati
 - `public/preview.jpg` is the picture shown when the link is shared.
 - `public/robots.txt` and `public/sitemap.xml` are for search engines, and `public/404.html` answers unknown addresses.
 - `public/Zain_ul_Wahaj_Resume.pdf` and its `.tex` source are an older résumé. They stay so that existing links to them keep working. The page does not link to them, and they are sent with `noindex` so search engines leave them out.
+- `functions/films/[name].js` runs on Cloudflare and answers requests for part of a film. Pages sends the whole file when a browser asks for a part, and Safari does not play a video served that way. `public/_routes.json` keeps the function to the MP4s.
 - `vercel.json` sends visitors of the old Vercel address to the Cloudflare one.
 
 ## Run it
@@ -27,6 +28,8 @@ python -m http.server 8000 --directory public
 ```
 
 There is nothing to install and nothing to build.
+
+To run the Cloudflare function as well, use `npx wrangler pages dev public` from the root of the repository.
 
 ## Edit it
 
@@ -58,7 +61,7 @@ Add `?motion=full` or `?motion=calm` to the address to choose a profile by hand.
 
 ## Deploy
 
-The site is on Cloudflare Pages, uploaded by hand with `npx wrangler pages deploy public --project-name zainulwahaj --branch main`. The canonical link, `robots.txt` and `sitemap.xml` all name that address, so they have to change together if the site moves to its own domain.
+The site is on Cloudflare Pages, uploaded by hand with `npx wrangler pages deploy public --project-name zainulwahaj --branch main`. Run it from the root of the repository, so that `functions` is uploaded with the page. The canonical link, `robots.txt` and `sitemap.xml` all name that address, so they have to change together if the site moves to its own domain.
 
 The old address, <https://portfolio-orpin-eight-48.vercel.app>, still deploys from `main` and redirects every path here.
 
