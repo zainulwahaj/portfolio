@@ -36,6 +36,7 @@ float vnoise(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 
 vec2 word(vec4 b, vec4 w, vec2 p){
   if (w.w < 0.25) return vec2(0.0);
   vec2 q = (p - b.xy) / b.zw;
+  if (q.x < -0.01 || q.x > 1.01 || q.y < -0.02 || q.y > 1.02 + w.z) return vec2(0.0);
   q.x += 0.0030 * sin(q.y * 8.0 + uTime * 0.9 + w.x) + 0.0018 * sin(q.y * 17.0 - uTime * 1.3);
   q.y += 0.008 * sin(q.x * 9.0 + uTime * 0.7 + w.x * 2.0);
   // leaving, the metal runs: the lower part of every letter is drawn down, some columns further than others
@@ -201,7 +202,12 @@ void main(){
     await rest();
     const f = new Float32Array(TW * TH * 2);
     for (let i = 0; i < edge.length; i++) { f[i * 2] = edge[i]; f[i * 2 + 1] = dome[i]; }
-    return { f, k };
+    // the rows that hold any metal, as shares of the height
+    let top = 0, foot = TH - 1;
+    const bare = (y) => { for (let i = y * TW, z = i + TW; i < z; i++) if (edge[i] > 0.02) return false; return true; };
+    while (top < foot && bare(top)) top++;
+    while (foot > top && bare(foot)) foot--;
+    return { f, k, span: [top / TH, (foot + 1) / TH] };
   }
 
   function scrollerOf(el) {
@@ -319,15 +325,15 @@ void main(){
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     // The first word is needed at once; the others are made in the gaps so the page opens quickly.
-    const ready = wordEls.map(() => false), build = wordEls.map(() => 1);
+    const ready = wordEls.map(() => false), build = wordEls.map(() => 1), spans = wordEls.map(() => [0, 1]);
     let faceIn = document.fonts.check(face);
     let round = 0;
     const cast = async (i, mine) => {
-      const { f, k } = await wordField(wordEls[i].dataset.mxWord || '');
+      const { f, k, span } = await wordField(wordEls[i].dataset.mxWord || '');
       if (me !== gen || mine !== round) return;
       gl.activeTexture(gl.TEXTURE0);
       gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TW, TH, 1, gl.RG, gl.FLOAT, f);
-      ready[i] = true; build[i] = k;
+      ready[i] = true; build[i] = k; spans[i] = span;
     };
     const castFrom = async (i, mine) => { for (; i < wordEls.length && me === gen && mine === round; i++) await cast(i, mine); };
     if (wordEls.length) await cast(0, round);
@@ -524,7 +530,10 @@ void main(){
       let x0 = W, y0 = H, x1 = 0, y1 = 0;
       const cover = (l, u, r, d) => { x0 = Math.min(x0, l); y0 = Math.min(y0, u); x1 = Math.max(x1, r); y1 = Math.max(y1, d); };
       // a word that is running off reaches below its box
-      for (let k = 0; k < 8; k += 4) if (boxes[k + 2]) cover(boxes[k] - boxes[k + 2] * 0.01, boxes[k + 1] - boxes[k + 3] * 0.02, boxes[k] + boxes[k + 2] * 1.01, boxes[k + 1] + boxes[k + 3] * (1.02 + state[k + 2]));
+      for (let k = 0; k < 8; k += 4) if (boxes[k + 2]) {
+        const [top, foot] = spans[state[k]];
+        cover(boxes[k] - boxes[k + 2] * 0.01, boxes[k + 1] + boxes[k + 3] * (top - 0.02), boxes[k] + boxes[k + 2] * 1.01, boxes[k + 1] + boxes[k + 3] * (foot + 0.02 + state[k + 2]));
+      }
       for (let k = 0; k < n; k++) { const r = drops[k * 3 + 2] * 2.6; cover(drops[k * 3] - r, drops[k * 3 + 1] - r, drops[k * 3] + r, drops[k * 3 + 1] + r); }
       x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(W, Math.ceil(x1)); y1 = Math.min(H, Math.ceil(y1));
 

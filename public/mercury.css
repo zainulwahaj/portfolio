@@ -1,5 +1,7 @@
 /* Mercury. The page is black and the only ornament is the liquid metal drawn on
    the canvas behind the words. Type carries everything else. */
+@font-face { font-family: "Mona Sans"; src: url(./fonts/mona-sans-v4.woff2) format("woff2"); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
+@font-face { font-family: "Unbounded"; src: url(./fonts/unbounded-v12.woff2) format("woff2"); font-weight: 900; font-display: swap; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: #050506; }
 
@@ -178,8 +180,8 @@ html:not(.mx-js) .mx-word, .mx[data-mx-mode="plain"] .mx-word {
 .mx[data-mx-anim] [data-mx-in="2"] { transition-delay: 0.09s; }
 .mx[data-mx-anim] [data-mx-in="3"] { transition-delay: 0.18s; }
 .mx[data-mx-anim] [data-mx-in="4"] { transition-delay: 0.27s; }
-.mx[data-mx-anim] .mx-hero [data-mx-in="1"] { transition-delay: 1.15s; }
-.mx[data-mx-anim] .mx-hero [data-mx-in="2"] { transition-delay: 1.35s; }
+.mx[data-mx-anim] .mx-hero [data-mx-in="1"] { transition-delay: 0.15s; }
+.mx[data-mx-anim] .mx-hero [data-mx-in="2"] { transition-delay: 0.35s; }
 .mx[data-mx-anim] .mx-bar { animation: mx-bar 1s var(--ease) 0.5s backwards; }
 @keyframes mx-bar { from { opacity: 0; transform: translateY(-12px); } }
 

@@ -5,13 +5,14 @@ The source of my personal site, <https://zainulwahaj.pages.dev>. It is one stati
 ## What is in here
 
 - `public/index.html` holds all the content.
-- `public/mercury.css` is the layout and the type. The page is set in Mona Sans, loaded from Google Fonts.
+- `public/mercury.css` is the layout and the type. The page is set in Mona Sans.
 - `public/mercury.js` draws the liquid metal: one WebGL2 fragment shader on a canvas that stays behind the text.
+- `public/fonts` holds Mona Sans and Unbounded, Latin characters only, both under the SIL Open Font License.
 - `public/favicon.svg` is the icon.
 - `public/preview.jpg` is the picture shown when the link is shared.
 - `public/robots.txt` and `public/sitemap.xml` are for search engines, and `public/404.html` answers unknown addresses.
 - `public/Zain_ul_Wahaj_Resume.pdf` and its `.tex` source are an older résumé. They stay so that existing links to them keep working. The page does not link to them, and they are sent with `noindex` so search engines leave them out.
-- `vercel.json` tells Vercel to serve `public/` as it is.
+- `vercel.json` sends visitors of the old Vercel address to the Cloudflare one.
 
 ## Run it
 
@@ -57,8 +58,8 @@ Add `?motion=full` or `?motion=calm` to the address to choose a profile by hand.
 
 ## Deploy
 
-Vercel deploys `main` on every push. `vercel.json` sets the framework to none and the output directory to `public`, so nothing is built.
+The site is on Cloudflare Pages, uploaded by hand with `npx wrangler pages deploy public --project-name zainulwahaj --branch main`. The canonical link, `robots.txt` and `sitemap.xml` all name that address, so they have to change together if the site moves to its own domain.
 
-The main copy is on Cloudflare Pages, uploaded by hand with `npx wrangler pages deploy public --project-name zainulwahaj --branch main`. The canonical link, `robots.txt` and `sitemap.xml` all name that address, so they have to change together if the site moves to its own domain.
+The old address, <https://portfolio-orpin-eight-48.vercel.app>, still deploys from `main` and redirects every path here.
 
-Cloudflare reads the security headers from `public/_headers`; Vercel ignores that file. The policy there only allows the page's own scripts and Google Fonts, so anything new loaded from another site has to be added to it.
+Cloudflare reads the security and caching headers from `public/_headers`. The policy there only allows the page's own files, so anything new loaded from another site has to be added to it.
