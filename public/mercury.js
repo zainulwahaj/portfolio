@@ -261,40 +261,47 @@ void main(){
     };
     watch();
 
-    // The short films beside the projects play only while they are on screen and the page is in front.
-    // They stay still for a visitor who asked for less motion or paused the page, unless that visitor
-    // presses Play on one.
+    // The films beside the projects are moving pictures with no controls. One plays at a time: the
+    // one most in view, once at least 60% of it is on screen, while the page is in front and its
+    // motion has not been paused. A film is fetched shortly before it is needed, never on arrival.
+    // A visitor who is saving data gets the stills, and a click on one plays it.
     const films = [...root.querySelectorAll('video[data-mx-film]')];
-    const onScreen = new WeakSet(), stopped = new WeakSet(), started = new WeakSet();
-    const runFilms = () => {
-      for (const v of films) {
-        const wanted = !document.hidden && onScreen.has(v) && !stopped.has(v) && (started.has(v) || (playing && !calm));
-        if (wanted && v.paused) v.play().catch(() => {});
-        if (!wanted && !v.paused) v.pause();
+    const lean = !!(navigator.connection && navigator.connection.saveData);
+    const shares = new Map(), tapped = new WeakSet();
+    let showing = null;
+    const pick = () => {
+      let best = null;
+      if (playing && !document.hidden) {
+        const able = films.filter((v) => (shares.get(v) || 0) >= 0.6 && (!lean || tapped.has(v)));
+        // two films on a tall screen: the one nearer the middle
+        const off = (v) => { const r = v.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - window.innerHeight / 2); };
+        best = able.length > 1 ? able.reduce((a, b) => (off(b) < off(a) ? b : a)) : able[0] || null;
       }
+      if (showing && showing !== best) showing.pause();
+      showing = best;
+      // a browser may refuse to start a film (an iPhone in Low Power Mode does): the still stays
+      if (best && best.paused) best.play().catch(() => {});
     };
     const filmSpy = new IntersectionObserver((list) => {
-      for (const it of list) if (it.intersectionRatio >= 0.5) onScreen.add(it.target); else onScreen.delete(it.target);
-      runFilms();
-    }, { threshold: [0, 0.5, 1] });
+      for (const it of list) shares.set(it.target, it.intersectionRatio);
+      pick();
+    }, { threshold: [0, 0.2, 0.4, 0.6, 0.8, 1] });
+    const filmNear = new IntersectionObserver((list) => {
+      for (const it of list) if (it.isIntersecting) { it.target.preload = 'auto'; filmNear.unobserve(it.target); }
+    }, { rootMargin: '75% 0px' });
+    const filmStarts = new Map();
     for (const v of films) {
-      const button = v.parentElement.querySelector('[data-mx-film-toggle]');
-      // the label says what a press will do and which film it is for; a still film keeps its button in view
-      const show = () => {
-        const word = v.paused ? 'Play' : 'Pause';
-        button.textContent = word;
-        button.setAttribute('aria-label', `${word} the ${button.dataset.mxFilmToggle} film`);
-        button.toggleAttribute('data-mx-still', v.paused);
-      };
-      v.removeAttribute('controls');
-      v.addEventListener('play', show);
-      v.addEventListener('pause', show);
-      show();
+      const figure = v.closest('.mx-film');
+      // the still stays until a frame of the film has really been drawn
+      const live = () => { figure.dataset.mxLive = '1'; };
+      v.addEventListener('playing', () => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(live) : live()), { once: true });
+      const start = () => { tapped.add(v); pick(); };
+      filmStarts.set(figure, start);
+      figure.addEventListener('click', start);
       filmSpy.observe(v);
+      if (!lean) filmNear.observe(v);
     }
-    less.addEventListener('change', runFilms);
-    // a browser may stop a film in a tab that is not in front and leave it stopped
-    document.addEventListener('visibilitychange', runFilms);
+    document.addEventListener('visibilitychange', pick);
 
     // The index at the side of a chapter marks the project being read.
     const spy = new IntersectionObserver((list) => {
@@ -419,16 +426,7 @@ void main(){
         playing = !playing;
         motion.setAttribute('aria-pressed', String(!playing));
         motion.textContent = playing ? 'Pause motion' : 'Play motion';
-        // pausing the page stops every film, also one that was started by hand
-        if (!playing) for (const v of films) started.delete(v);
-        runFilms();
-        return;
-      }
-      const toggle = el.closest('[data-mx-film-toggle]');
-      if (toggle) {
-        const v = toggle.parentElement.querySelector('video');
-        if (v.paused) { stopped.delete(v); started.add(v); } else { started.delete(v); stopped.add(v); }
-        runFilms();
+        pick();
         return;
       }
       const link = el.closest('a[href^="#"]');
@@ -450,9 +448,9 @@ void main(){
       document.removeEventListener('click', onClick);
       less.removeEventListener('change', settle);
       if (document.fonts.removeEventListener) document.fonts.removeEventListener('loadingdone', onFonts);
-      less.removeEventListener('change', runFilms);
-      document.removeEventListener('visibilitychange', runFilms);
-      io.disconnect(); spy.disconnect(); filmSpy.disconnect();
+      document.removeEventListener('visibilitychange', pick);
+      for (const [figure, start] of filmStarts) figure.removeEventListener('click', start);
+      io.disconnect(); spy.disconnect(); filmSpy.disconnect(); filmNear.disconnect();
     };
 
     const sats = Array.from({ length: 5 }, () => ({ x: 0, y: 0, r: 0, set: false }));

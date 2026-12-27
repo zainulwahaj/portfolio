@@ -15,9 +15,11 @@
 /preview.jpg
   Cache-Control: public, max-age=86400
 
-# The films beside the projects. A changed film gets a new file name.
+# The films beside the projects and their stills. Each file is named by its content, so a browser
+# can keep it for good, and it is meant for this site's own pages only.
 /films/*
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=31536000, immutable
+  Cross-Origin-Resource-Policy: same-origin
 
 # The résumé, left out of search results: the page is what should be found.
 /Zain_ul_Wahaj_Resume.*

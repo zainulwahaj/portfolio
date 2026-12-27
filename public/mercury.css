@@ -140,13 +140,17 @@ html:not(.mx-js) .mx-word, .mx[data-mx-mode="plain"] .mx-word {
 .mx-tag { display: inline-flex; align-items: center; gap: 9px; font-size: var(--s-meta); color: var(--soft); font-variation-settings: "wdth" 100, "wght" 520; white-space: nowrap; }
 .mx-tag svg { width: 9px; height: 9px; flex: none; color: var(--ink); }
 .mx-case > .mx-lead { margin-top: 16px; max-width: 24em; }
-/* a short film of the project, between its opening line and its details */
-.mx-film { position: relative; margin: 30px 0 0; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 14px; background: #08080a; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08); }
-.mx-film img, .mx-film video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-.mx-film-play { position: absolute; right: 12px; bottom: 12px; display: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer; background: rgba(26, 26, 30, 0.88); color: var(--ink); font: inherit; font-size: var(--s-meta); font-variation-settings: "wdth" 100, "wght" 520; opacity: 0; transition: opacity 0.25s var(--ease); }
-.mx-js .mx-film-play { display: block; }
-.mx-film:hover .mx-film-play, .mx-film-play:focus-visible, .mx-film-play[data-mx-still] { opacity: 1; }
-@media (hover: none) { .mx-film-play { opacity: 1; } }
+/* a short film of the project, between its opening line and its details: a moving picture, no controls */
+.mx-film { margin: 30px 0 0; }
+.mx-film-frame { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 14px; background: #05070c; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09); }
+.mx-film-frame img, .mx-film-frame video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+/* without scripts a browser puts its own controls on a video: the still is shown alone instead */
+.mx-film-frame video { visibility: hidden; }
+.mx-js .mx-film-frame video { visibility: visible; }
+/* the still gives way once the film is moving; it is the film's first frame, so nothing is seen to change */
+.mx-film-frame img { transition: opacity 0.25s linear; }
+.mx-film[data-mx-live] .mx-film-frame img { opacity: 0; }
+.mx-film-note { margin-top: 11px; font-size: var(--s-meta); line-height: 1.4; color: var(--mute); font-variation-settings: "wdth" 100, "wght" 440; }
 .mx-case-cols { margin-top: 36px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: calc(var(--gap) * 2); row-gap: 28px; }
 .mx-case-cols > div:only-child { grid-column: 1 / -1; max-width: 34em; }
 .mx-label { font-size: var(--s-meta); font-weight: inherit; line-height: 1.4; color: var(--mute); margin: 0 0 9px; font-variation-settings: "wdth" 100, "wght" 480; }
